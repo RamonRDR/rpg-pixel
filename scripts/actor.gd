@@ -46,13 +46,26 @@ func play(anim: String, restart := false) -> void:
 	if not _meta.has(anim):
 		return
 	var dirs: Array = _meta[anim]["dirs"]
-	var dir: String = facing if facing in dirs else dirs[0]
+	var dir: String = facing if facing in dirs else _nearest_dir(dirs)
 	var name := "%s_%s" % [anim, dir]
 	if name == sprite.animation and sprite.is_playing() and not restart:
 		return
 	sprite.offset = _meta[anim]["offset"]
 	sprite.play(name)
 	_anim = anim
+
+
+## Personagens com 4 direções: usa a direção disponível mais próxima da diagonal.
+func _nearest_dir(dirs: Array) -> String:
+	var want := Assets.vector_from_dir(facing)
+	var best: String = dirs[0]
+	var best_dot := -2.0
+	for d in dirs:
+		var dot := want.dot(Assets.vector_from_dir(d))
+		if dot > best_dot + 0.01:
+			best_dot = dot
+			best = d
+	return best
 
 
 func start_attack() -> void:

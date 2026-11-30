@@ -3,7 +3,7 @@ extends CanvasLayer
 ## Quadro do personagem (arte do Noru) com retrato e barra de vida.
 
 const HUD_DIR := Assets.NORU + "06_Interface_HUD/jogo_hud/"
-const PORTRAIT := Assets.NORU + "01_Personagens/retratos/portrait_warrior.png"
+const PORTRAIT := "res://assets/characters/guerreiro/sheets/idle.png"  ## 1º quadro, virado para o sul
 const SCALE := 0.5            ## a arte do HUD foi feita para 1920x1080; a tela base é 960x540
 const HP_POS := Vector2(160, 61)  ## posição do preenchimento dentro de character_hud.png
 
@@ -24,7 +24,11 @@ func _ready() -> void:
 	root.add_child(frame)
 
 	var portrait := TextureRect.new()
-	portrait.texture = Assets.texture(PORTRAIT)
+	# cabeça e ombros do 1º quadro (48x48); recortado em textura própria
+	# para a máscara redonda usar as coordenadas do recorte
+	var img := Assets.texture(PORTRAIT).get_image().get_region(Rect2i(14, 4, 20, 20))
+	portrait.texture = ImageTexture.create_from_image(img)
+	portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	portrait.position = Vector2(26, 26)

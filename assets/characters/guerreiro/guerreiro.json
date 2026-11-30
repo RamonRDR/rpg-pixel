@@ -1,0 +1,113 @@
+{
+ "nome": "guerreiro",
+ "categoria": "personagens",
+ "origem": "PixelLab",
+ "ordem_direcoes": [
+  "south",
+  "south-east",
+  "east",
+  "north-east",
+  "north",
+  "north-west",
+  "west",
+  "south-west"
+ ],
+ "animacoes": {
+  "attack": {
+   "sheet": "sheets/attack.png",
+   "linhas": [
+    "south",
+    "east",
+    "north",
+    "west"
+   ],
+   "quadros_por_direcao": {
+    "south": 7,
+    "east": 7,
+    "north": 7,
+    "west": 7
+   },
+   "tamanho_quadro": [
+    48,
+    48
+   ],
+   "fps": 14,
+   "pivo_sugerido": [
+    24,
+    46
+   ]
+  },
+  "idle": {
+   "sheet": "sheets/idle.png",
+   "linhas": [
+    "south",
+    "east",
+    "north",
+    "west"
+   ],
+   "quadros_por_direcao": {
+    "south": 4,
+    "east": 4,
+    "north": 4,
+    "west": 4
+   },
+   "tamanho_quadro": [
+    48,
+    48
+   ],
+   "fps": 5,
+   "pivo_sugerido": [
+    24,
+    42
+   ]
+  },
+  "walking": {
+   "sheet": "sheets/walking.png",
+   "linhas": [
+    "south",
+    "east",
+    "north",
+    "west"
+   ],
+   "quadros_por_direcao": {
+    "south": 6,
+    "east": 6,
+    "north": 6,
+    "west": 6
+   },
+   "tamanho_quadro": [
+    48,
+    48
+   ],
+   "fps": 10,
+   "pivo_sugerido": [
+    24,
+    42
+   ]
+  },
+  "running": {
+   "sheet": "sheets/walking.png",
+   "linhas": [
+    "south",
+    "east",
+    "north",
+    "west"
+   ],
+   "quadros_por_direcao": {
+    "south": 6,
+    "east": 6,
+    "north": 6,
+    "west": 6
+   },
+   "tamanho_quadro": [
+    48,
+    48
+   ],
+   "fps": 16,
+   "pivo_sugerido": [
+    24,
+    42
+   ]
+  }
+ }
+}

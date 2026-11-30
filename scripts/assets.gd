@@ -13,6 +13,10 @@ static var _sprites := {}
 static func texture(path: String) -> Texture2D:
 	if _textures.has(path):
 		return _textures[path]
+	# Assets próprios (importados pelo Godot) entram como recurso normal.
+	if ResourceLoader.exists(path):
+		_textures[path] = load(path)
+		return _textures[path]
 	var img := Image.load_from_file(path)
 	if img == null:
 		push_error("Imagem não encontrada: " + path)
