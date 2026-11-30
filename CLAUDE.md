@@ -24,3 +24,9 @@ Stack: **Phaser 4 + TypeScript + Vite**. Deploy automático no GitHub Pages a ca
 ## Fluxo
 - Nunca commitar direto na `main` (protegida por ruleset). Sempre branch + PR com squash merge.
 - Testar no navegador (Playwright) antes de abrir o PR: o jogo carrega sem erros no console.
+
+## PixelLab (geração de sprites)
+- MCP hospedado em `.mcp.json`. O token real é injetado pelo proxy do ambiente na nuvem;
+  `proxy-injected` é só um placeholder. Nunca coloque o token verdadeiro aqui.
+- REST: `https://api.pixellab.ai/v2` (docs: https://api.pixellab.ai/v2/llms.txt).
+- Plano grátis: 40 gerações e depois 5/dia. Pergunte antes de gastar gerações.
