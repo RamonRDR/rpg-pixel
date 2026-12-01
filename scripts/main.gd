@@ -75,7 +75,7 @@ func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	var hint := Label.new()
-	hint.text = "WASD/setas: andar   Espaço/J/clique: atacar (segure)   Tab: trocar personagem (6)"
+	hint.text = "WASD/setas: andar   clique: atacar alvo/chão   Espaço/J: mira automática   Tab: trocar personagem (6)"
 	hint.add_theme_font_size_override("font_size", 8)
 	hint.modulate = Color(1, 1, 1, 0.6)
 	hint.position = Vector2(6, 344)
@@ -122,6 +122,9 @@ func _setup_input() -> void:
 			var ev := InputEventKey.new()
 			ev.physical_keycode = key
 			InputMap.action_add_event(action, ev)
-	var click := InputEventMouseButton.new()
-	click.button_index = MOUSE_BUTTON_LEFT
-	InputMap.action_add_event("attack", click)
+	# clique: mira no inimigo clicado (ou atira na direção do chão clicado)
+	if not InputMap.has_action("attack_click"):
+		InputMap.add_action("attack_click")
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		InputMap.action_add_event("attack_click", click)
