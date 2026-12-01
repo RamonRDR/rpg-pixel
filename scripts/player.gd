@@ -23,6 +23,8 @@ var attacking := false
 var life := 100
 var max_life := 100
 var dead := false
+var target: Enemy = null  ## alvo travado (clique ou mira automática)
+var aim_point = null  ## ponto clicado no chão (Vector2) ou null
 var _invulnerable := 0.0
 var _knockback := Vector2.ZERO
 var character_index := 0
@@ -65,6 +67,7 @@ func _ready() -> void:
 func next_character() -> void:
 	character_index = (character_index + 1) % CHARACTERS.size()
 	attacking = false
+	target = null
 	_apply_character()
 
 
@@ -129,21 +132,105 @@ func _physics_process(delta: float) -> void:
 	_since_last_shot += delta
 	if Input.is_action_just_pressed("switch_character"):
 		next_character()
+	if target and (not is_instance_valid(target) or target.is_dead()):
+		target = null
+	_read_aim_input()
+
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	if Input.is_action_pressed("attack") and not attacking and _cooldown <= 0.0:
-		_start_attack()
+	var moving := input != Vector2.ZERO
 	if attacking:
 		velocity = Vector2.ZERO
+	elif target:
+		_act_on_target(input, moving)
 	else:
-		velocity = input * speed
-		if input != Vector2.ZERO:
-			facing = SpriteLoader.direction_from_vector(input)
-			_play("walk")
-		else:
-			_play("idle")
+		_free_move(input, moving)
 	velocity += _knockback
 	_knockback = _knockback.move_toward(Vector2.ZERO, 700.0 * delta)
 	move_and_slide()
+
+
+## Mira: clique no inimigo trava o alvo; clique no chão atira naquela direção;
+## Espaço/J miram no inimigo mais próximo dentro do alcance (ou atacam para a frente).
+func _read_aim_input() -> void:
+	if Input.is_action_just_pressed("attack_click"):
+		var m := get_global_mouse_position()
+		var e := _enemy_at(m)
+		if e:
+			target = e
+			aim_point = null
+		else:
+			target = null
+			aim_point = m
+			_try_attack()
+	elif Input.is_action_pressed("attack") and not target:
+		target = _nearest_enemy_in_range()
+		if not target:
+			aim_point = null
+			_try_attack()
+
+
+func _free_move(input: Vector2, moving: bool) -> void:
+	velocity = input * speed
+	if moving:
+		facing = SpriteLoader.direction_from_vector(input)
+		_play("walk")
+	else:
+		_play("idle")
+
+
+## Com alvo travado: anda até ele se estiver longe; no alcance, ataca na cadência
+## da classe. Classes à distância continuam atirando enquanto o jogador anda.
+func _act_on_target(input: Vector2, moving: bool) -> void:
+	var to: Vector2 = target.global_position - global_position
+	var in_range := to.length() <= float(stats.get("range", 40.0))
+	var ranged := stats.has("projectile")
+	if moving:
+		_free_move(input, moving)
+		if ranged and in_range and _cooldown <= 0.0:
+			_cooldown = stats.get("interval", 1.0)
+			_release()  # tiro em movimento: sem parar, sem animação de ataque
+		return
+	if not in_range:
+		velocity = to.normalized() * speed
+		facing = SpriteLoader.direction_from_vector(to)
+		_play("walk")
+		return
+	velocity = Vector2.ZERO
+	facing = SpriteLoader.direction_from_vector(to)
+	if _cooldown <= 0.0:
+		_start_attack()
+	else:
+		_play("idle")
+
+
+func _try_attack() -> void:
+	if attacking or _cooldown > 0.0:
+		return
+	if aim_point != null:
+		facing = SpriteLoader.direction_from_vector(aim_point - global_position)
+	_start_attack()
+
+
+func _enemy_at(point: Vector2) -> Enemy:
+	var best: Enemy = null
+	var best_d := 22.0
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var d := Combat.body_center(e).distance_to(point)
+		if d < best_d:
+			best_d = d
+			best = e
+	return best
+
+
+func _nearest_enemy_in_range() -> Enemy:
+	var best: Enemy = null
+	var best_d := float(stats.get("range", 40.0)) + 8.0
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var d := global_position.distance_to(e.global_position)
+		if d < best_d:
+			best_d = d
+			best = e
+	return best
 
 
 func _start_attack() -> void:
@@ -172,11 +259,23 @@ func _on_frame_changed() -> void:
 		_release()
 
 
+## Direção exata do disparo: centro do alvo travado, ponto clicado ou, sem mira,
+## a direção para onde o personagem está virado.
+func _aim_direction(from: Vector2) -> Vector2:
+	if target and is_instance_valid(target) and not target.is_dead():
+		return (Combat.body_center(target) - from).normalized()
+	if aim_point != null:
+		var d: Vector2 = aim_point - from
+		if d.length() > 4.0:
+			return d.normalized()
+	return SpriteLoader.vector_from_direction(facing)
+
+
 ## Momento do golpe/disparo: rastro do machado ou projétil saindo da mão.
 func _release() -> void:
 	_since_last_shot = 0.0
-	var dir := SpriteLoader.vector_from_direction(facing)
 	var hand := global_position + Vector2(0, -HAND_HEIGHT)
+	var dir := _aim_direction(hand)
 	var world := get_parent()
 	if stats.has("trail"):
 		Effects.spawn(world, stats["trail"], hand + dir * 18.0, dir.angle())
@@ -186,6 +285,7 @@ func _release() -> void:
 			stats.get("range", 150.0), int(stats.get("damage", 0)), stats.get("impact", ""), "player")
 		p.global_position = hand + dir * 14.0
 		world.add_child(p)
+	aim_point = null
 
 
 ## Golpe corpo a corpo: acerta inimigos dentro do alcance e à frente (arco de ~120°).

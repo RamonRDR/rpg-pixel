@@ -76,6 +76,51 @@ func _run() -> void:
 			"  morto=", (not is_instance_valid(e)) or e.is_dead())
 		await _wait(0.5)
 
+	# mira: arqueiro acerta inimigo num ângulo "entre" as 8 direções (25°)
+	await _clear_enemies()
+	_select(4)
+	var odd: Enemy = main.spawn_enemy("soldado_brannoch", p.global_position + Vector2(120, 0).rotated(deg_to_rad(25)))
+	odd.stats = odd.stats.duplicate()
+	odd.stats["aggro"] = 0.0
+	await _wait(0.2)
+	Input.action_press("attack")
+	await _wait(1.6)
+	Input.action_release("attack")
+	print("mira 25 graus (arqueiro): vida ", 300, " -> ", odd.life if is_instance_valid(odd) else 0)
+
+	# alvo travado fora do alcance: o mago anda até ele e ataca
+	await _clear_enemies()
+	_select(2)
+	var far: Enemy = main.spawn_enemy("soldado_brannoch", p.global_position + Vector2(-280, 60))
+	far.stats = far.stats.duplicate()
+	far.stats["aggro"] = 0.0
+	await _wait(0.2)
+	var start := p.global_position
+	p.target = far
+	await _wait(4.0)
+	print("andar ate o alvo (mago): andou ", int(start.distance_to(p.global_position)), " px, vida ", 300, " -> ",
+		far.life if is_instance_valid(far) else 0)
+
+	# atirar andando: arqueiro com alvo travado continua atirando enquanto anda
+	await _clear_enemies()
+	_select(4)
+	var mov: Enemy = main.spawn_enemy("soldado_brannoch", p.global_position + Vector2(100, 0))
+	mov.stats = mov.stats.duplicate()
+	mov.stats["aggro"] = 0.0
+	await _wait(0.2)
+	p.target = mov
+	Input.action_press("move_down")
+	var shots := 0
+	for i in 120:
+		await get_tree().physics_frame
+		for n in main.entities.get_children():
+			if n is Projectile and n.team == "player" and not n.has_meta("contado"):
+				n.set_meta("contado", true)
+				shots += 1
+	Input.action_release("move_down")
+	await _shot("atirar_andando.png")
+	print("atirar andando (arqueiro, 2 s): tiros ", shots, ", vida ", 300, " -> ", mov.life if is_instance_valid(mov) else 0)
+
 	# soldado ataca o jogador de perto
 	await _clear_enemies()
 	_select(0)
