@@ -1,0 +1,115 @@
+{
+ "name": "mago",
+ "source": "PixelLab",
+ "directions": [
+  "south",
+  "south-east",
+  "east",
+  "north-east",
+  "north",
+  "north-west",
+  "west",
+  "south-west"
+ ],
+ "animations": {
+  "attack": {
+   "sheet": "sheets/attack.png",
+   "rows": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "frames": {
+    "south": 7,
+    "south-east": 7,
+    "east": 7,
+    "north-east": 7,
+    "north": 7,
+    "north-west": 7,
+    "west": 7,
+    "south-west": 7
+   },
+   "frame_size": [
+    64,
+    64
+   ],
+   "fps": 14,
+   "loop": false,
+   "pivot": [
+    32,
+    61
+   ]
+  },
+  "idle": {
+   "sheet": "sheets/idle.png",
+   "rows": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "frames": {
+    "south": 4,
+    "south-east": 4,
+    "east": 4,
+    "north-east": 4,
+    "north": 4,
+    "north-west": 4,
+    "west": 4,
+    "south-west": 4
+   },
+   "frame_size": [
+    64,
+    64
+   ],
+   "fps": 5,
+   "loop": true,
+   "pivot": [
+    32,
+    61
+   ]
+  },
+  "walk": {
+   "sheet": "sheets/walk.png",
+   "rows": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "frames": {
+    "south": 6,
+    "south-east": 6,
+    "east": 6,
+    "north-east": 6,
+    "north": 6,
+    "north-west": 6,
+    "west": 6,
+    "south-west": 6
+   },
+   "frame_size": [
+    64,
+    64
+   ],
+   "fps": 10,
+   "loop": true,
+   "pivot": [
+    32,
+    63
+   ]
+  }
+ }
+}
