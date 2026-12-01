@@ -12,6 +12,7 @@ const CHARACTERS := [
 ]
 const CLASSES_FILE := "res://data/classes.json"
 const HAND_HEIGHT := 28.0  ## altura aproximada da mão/arma acima dos pés
+const QUICK_SHOT := 0.3  ## duração da pausa para atirar enquanto anda (s)
 
 @export var speed := 80.0
 
@@ -187,8 +188,10 @@ func _act_on_target(input: Vector2, moving: bool) -> void:
 	if moving:
 		_free_move(input, moving)
 		if ranged and in_range and _cooldown <= 0.0:
-			_cooldown = stats.get("interval", 1.0)
-			_release()  # tiro em movimento: sem parar, sem animação de ataque
+			# tiro em movimento: pausa curta, vira para o alvo e faz o gesto acelerado
+			velocity = Vector2.ZERO
+			facing = SpriteLoader.direction_from_vector(to)
+			_start_attack(true)
 		return
 	if not in_range:
 		velocity = to.normalized() * speed
@@ -233,15 +236,22 @@ func _nearest_enemy_in_range() -> Enemy:
 	return best
 
 
-func _start_attack() -> void:
+## quick = tiro durante o movimento: sem "sacar" e com o gesto acelerado para
+## caber em QUICK_SHOT segundos, para a pausa ser curta.
+func _start_attack(quick := false) -> void:
 	attacking = true
 	_released = false
 	_cooldown = stats.get("interval", 1.0)
 	# Arqueiro: "sacar" (pega a flecha da aljava) só no primeiro tiro ou após uma pausa.
-	if stats.has("draw") and _since_last_shot > stats.get("draw_reset", 1.5):
+	if not quick and stats.has("draw") and _since_last_shot > stats.get("draw_reset", 1.5):
 		_play(stats["draw"], true)
 	else:
-		_play(stats.get("attack", "attack"), true)
+		var anim: String = stats.get("attack", "attack")
+		_play(anim, true)
+		if quick:
+			var name := "%s_%s" % [anim, facing]
+			var dur := _sprite.sprite_frames.get_frame_count(name) / _sprite.sprite_frames.get_animation_speed(name)
+			_sprite.speed_scale = maxf(1.0, dur / QUICK_SHOT)
 
 
 func _on_animation_finished() -> void:
@@ -304,6 +314,7 @@ func _play(anim: String, restart := false) -> void:
 	if name == _sprite.animation and _sprite.is_playing() and not restart:
 		return
 	_sprite.offset = _offsets[anim]
+	_sprite.speed_scale = 1.0
 	_sprite.play(name)
 	_anim = anim
 	if restart:
