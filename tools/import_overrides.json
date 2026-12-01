@@ -1,0 +1,6 @@
+{
+ "_doc": "Correções aplicadas na importação. mirror: direção_alvo -> direção_origem, usada invertida na horizontal.",
+ "lanceiro_brannoch": {
+  "attack": {"mirror": {"south-east": "south-west", "north-west": "north-east"}}
+ }
+}

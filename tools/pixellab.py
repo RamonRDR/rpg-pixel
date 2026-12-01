@@ -24,14 +24,23 @@ API = "https://api.pixellab.ai/v2"
 
 
 def _auth():
+    """Chave do PixelLab, nesta ordem: variável PIXELLAB_API_KEY, configuração
+    do app Claude Desktop (MCP "pixellab") ou MCP "pixellab" do Claude Code."""
     key = os.environ.get("PIXELLAB_API_KEY")
     if key:
         return {"Authorization": "Bearer " + key}
-    cfg = json.load(open(os.path.expanduser("~/.claude.json"), encoding="utf-8"))
-    srv = cfg.get("mcpServers", {}).get("pixellab")
-    if not srv:
-        sys.exit("Chave do PixelLab não encontrada (MCP 'pixellab' ou PIXELLAB_API_KEY).")
-    return dict(srv["headers"])
+    import glob
+    local = os.environ.get("LOCALAPPDATA", "")
+    for path in glob.glob(os.path.join(local, "Claude-Data", "*", "claude_desktop_config.json")):
+        srv = json.load(open(path, encoding="utf-8")).get("mcpServers", {}).get("pixellab")
+        if srv and srv.get("env", {}).get("AUTH_HEADER"):
+            return {"Authorization": srv["env"]["AUTH_HEADER"]}
+    cfg_path = os.path.expanduser("~/.claude.json")
+    if os.path.exists(cfg_path):
+        srv = json.load(open(cfg_path, encoding="utf-8")).get("mcpServers", {}).get("pixellab")
+        if srv:
+            return dict(srv["headers"])
+    sys.exit("Chave do PixelLab não encontrada (PIXELLAB_API_KEY, Claude Desktop ou Claude Code).")
 
 
 def req(method, path, body=None, raw=False):

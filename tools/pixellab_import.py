@@ -12,51 +12,84 @@ import sys
 from PIL import Image
 
 ORDER = ["south", "south-east", "east", "north-east", "north", "north-west", "west", "south-west"]
-# pasta no PixelLab -> (nome no jogo, fps, repete)
+
+# animação do jogo -> pastas do PixelLab em ordem de preferência, fps, repete.
+# A primeira pasta que existir é usada (ex.: o ataque novo em skeleton-v3 tem
+# prioridade sobre o ataque antigo).
 ANIMS = {
-    "breathing_idle": ("idle", 5, True),
-    "walking": ("walk", 10, True),
-    "attack": ("attack", 14, False),
+    "idle": (["breathing_idle"], 5, True),
+    "walk": (["walking"], 10, True),
+    "attack": (["attack_skel", "attack"], 12, False),
+    "sacar": (["sacar"], 14, False),
+    "atirar": (["atirar"], 16, False),
+    "death": (["death", "falling_backward", "falling_back_death"], 10, False),
 }
+
+
+_OVR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "import_overrides.json")
+OVERRIDES = json.load(open(_OVR, encoding="utf-8")) if os.path.exists(_OVR) else {}
+
+
+def feet_y(state):
+    """Linha dos pés nas rotações (base do personagem parado)."""
+    bottom = 0
+    for f in glob.glob(os.path.join(state, "rotations", "*.png")):
+        box = Image.open(f).convert("RGBA").getbbox()
+        if box:
+            bottom = max(bottom, box[3])
+    return bottom
 
 
 def main():
     src, out, name = sys.argv[1:4]
     state = next(d for d in glob.glob(os.path.join(src, "*")) if os.path.isdir(d))
+    anim_root = os.path.join(state, "animations")
+    available = set(os.listdir(anim_root))
     os.makedirs(os.path.join(out, "sheets"), exist_ok=True)
+    rot_w, rot_h = Image.open(glob.glob(os.path.join(state, "rotations", "*.png"))[0]).size
+    rot_feet = feet_y(state)
     data = {"name": name, "source": "PixelLab", "directions": ORDER, "animations": {}}
 
-    for folder in sorted(os.listdir(os.path.join(state, "animations"))):
-        if folder not in ANIMS:
-            print("ignorando animação", folder)
+    for anim, (folders, fps, loop) in ANIMS.items():
+        folder = next((f for f in folders if f in available), None)
+        if folder is None:
             continue
-        anim, fps, loop = ANIMS[folder]
-        dirs = [d for d in ORDER if glob.glob(os.path.join(state, "animations", folder, d, "*.png"))]
-        frames = {d: sorted(glob.glob(os.path.join(state, "animations", folder, d, "*.png"))) for d in dirs}
-        # Direções refeitas em outro modo podem vir num quadro maior (ex.: 96x96)
-        # com o personagem do mesmo tamanho: recorta pelo centro para o tamanho
-        # das rotações do personagem, mantendo os pés alinhados.
-        w, h = Image.open(glob.glob(os.path.join(state, "rotations", "*.png"))[0]).size
+        dirs = [d for d in ORDER if glob.glob(os.path.join(anim_root, folder, d, "*.png"))]
+        frames = {d: sorted(glob.glob(os.path.join(anim_root, folder, d, "*.png"))) for d in dirs}
+        # Espelhos: direções que saíram erradas no PixelLab usam outra direção
+        # invertida na horizontal (ver tools/import_overrides.json).
+        mirror = OVERRIDES.get(name, {}).get(anim, {}).get("mirror", {})
+        flipped = set()
+        for target, source in mirror.items():
+            if source in frames:
+                frames[target] = frames[source]
+                flipped.add(target)
+                if target not in dirs:
+                    dirs = [d for d in ORDER if d in frames]
+        # Alguns modos (skeleton-v3) geram moldura maior (ex.: 96x96) com o personagem
+        # do mesmo tamanho, centralizado. Usamos a maior moldura da animação, para não
+        # cortar o machado erguido, e centralizamos as menores nela.
+        sizes = [Image.open(f).size for fs in frames.values() for f in fs]
+        w, h = max(s[0] for s in sizes), max(s[1] for s in sizes)
         cols = max(len(f) for f in frames.values())
         sheet = Image.new("RGBA", (w * cols, h * len(dirs)))
-        bottom = 0
         for r, d in enumerate(dirs):
             for c, f in enumerate(frames[d]):
                 im = Image.open(f).convert("RGBA")
-                if im.size != (w, h):
-                    ox, oy = (im.width - w) // 2, (im.height - h) // 2
-                    im = im.crop((ox, oy, ox + w, oy + h))
-                sheet.paste(im, (c * w, r * h))
-                if im.getbbox():
-                    bottom = max(bottom, im.getbbox()[3])
+                if d in flipped:
+                    im = im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+                ox, oy = (w - im.width) // 2, (h - im.height) // 2
+                sheet.paste(im, (c * w + ox, r * h + oy))
         sheet.save(os.path.join(out, "sheets", anim + ".png"))
+        pivot_y = rot_feet + (h - rot_h) // 2 - 1
         data["animations"][anim] = {
             "sheet": "sheets/%s.png" % anim, "rows": dirs,
             "frames": {d: len(frames[d]) for d in dirs},
             "frame_size": [w, h], "fps": fps, "loop": loop,
-            "pivot": [w // 2, bottom - 1],  # pés, a partir do canto superior esquerdo
+            "pivot": [w // 2, pivot_y],  # pés, a partir do canto superior esquerdo
+            "source_folder": folder,
         }
-        print(anim, {d: len(frames[d]) for d in dirs})
+        print(anim, "<-", folder, (w, h), {d: len(frames[d]) for d in dirs})
 
     with open(os.path.join(out, name + ".json"), "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=1)
