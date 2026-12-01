@@ -33,13 +33,19 @@ def main():
         anim, fps, loop = ANIMS[folder]
         dirs = [d for d in ORDER if glob.glob(os.path.join(state, "animations", folder, d, "*.png"))]
         frames = {d: sorted(glob.glob(os.path.join(state, "animations", folder, d, "*.png"))) for d in dirs}
-        w, h = Image.open(frames[dirs[0]][0]).size
+        # Direções refeitas em outro modo podem vir num quadro maior (ex.: 96x96)
+        # com o personagem do mesmo tamanho: recorta pelo centro para o tamanho
+        # das rotações do personagem, mantendo os pés alinhados.
+        w, h = Image.open(glob.glob(os.path.join(state, "rotations", "*.png"))[0]).size
         cols = max(len(f) for f in frames.values())
         sheet = Image.new("RGBA", (w * cols, h * len(dirs)))
         bottom = 0
         for r, d in enumerate(dirs):
             for c, f in enumerate(frames[d]):
                 im = Image.open(f).convert("RGBA")
+                if im.size != (w, h):
+                    ox, oy = (im.width - w) // 2, (im.height - h) // 2
+                    im = im.crop((ox, oy, ox + w, oy + h))
                 sheet.paste(im, (c * w, r * h))
                 if im.getbbox():
                     bottom = max(bottom, im.getbbox()[3])

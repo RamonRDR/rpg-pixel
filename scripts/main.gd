@@ -1,6 +1,6 @@
 extends Node2D
 ## Cena de teste: fundo preto com uma grade discreta (para dar noção de
-## movimento) e o viking no centro.
+## movimento) e o personagem jogável no centro.
 
 const GRID := 32
 const AREA := 40  ## grade de AREA x AREA células em volta da origem
@@ -13,7 +13,7 @@ func _ready() -> void:
 	player = Player.new()
 	add_child(player)
 	var hint := Label.new()
-	hint.text = "WASD/setas: andar (combine para diagonais)   Espaço/J/clique: atacar"
+	hint.text = "WASD/setas: andar (combine para diagonais)   Espaço/J/clique: atacar   Tab: trocar personagem"
 	hint.add_theme_font_size_override("font_size", 8)
 	hint.modulate = Color(1, 1, 1, 0.6)
 	var layer := CanvasLayer.new()
@@ -37,7 +37,7 @@ func _setup_input() -> void:
 	var keys := {
 		"move_up": [KEY_W, KEY_UP], "move_down": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
-		"attack": [KEY_SPACE, KEY_J],
+		"attack": [KEY_SPACE, KEY_J], "switch_character": [KEY_TAB],
 	}
 	for action in keys:
 		if InputMap.has_action(action):

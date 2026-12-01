@@ -14,6 +14,7 @@ O documento de design (história, classes, zonas, progressão e roadmap) fica no
 ## Controles
 - **WASD / setas:** andar. Combine duas teclas para as diagonais (8 direções).
 - **Espaço, J ou clique:** atacar.
+- **Tab:** trocar de personagem (viking / mago).
 
 ## Estrutura
 ```
@@ -40,4 +41,4 @@ Toda a arte é própria, gerada no [PixelLab](https://www.pixellab.ai/) a partir
 ```
 godot --path . -- --autotest <pasta_para_screenshots>
 ```
-Anda nas 8 direções e ataca, salvando um screenshot de cada passo.
+Anda nas 8 direções e ataca com o viking, troca para o mago e testa andar e atacar, salvando screenshots.

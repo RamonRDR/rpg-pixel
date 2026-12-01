@@ -1,6 +1,7 @@
 extends Node
 ## Teste automático: godot --path . -- --autotest <pasta>
-## Anda nas 8 direções e ataca, tirando um screenshot de cada uma.
+## Anda nas 8 direções e ataca com o viking, depois troca para o mago e
+## testa andar e atacar, tirando screenshots.
 
 var out := "user://"
 
@@ -42,4 +43,18 @@ func _run() -> void:
 	await get_tree().create_timer(0.25).timeout
 	await _shot("99_attack.png")
 	print("atacando=", p.attacking)
+	await get_tree().create_timer(0.6).timeout
+	p.next_character()
+	await get_tree().create_timer(0.3).timeout
+	await _shot("a0_mago_idle.png")
+	Input.action_press("move_right")
+	await get_tree().create_timer(0.35).timeout
+	await _shot("a1_mago_walk.png")
+	Input.action_release("move_right")
+	Input.action_press("attack")
+	await get_tree().physics_frame
+	Input.action_release("attack")
+	await get_tree().create_timer(0.25).timeout
+	await _shot("a2_mago_attack.png")
+	print("personagem=", Player.CHARACTERS[p.character_index].get_file(), " atacando=", p.attacking)
 	get_tree().quit()
