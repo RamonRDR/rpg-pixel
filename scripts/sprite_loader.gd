@@ -39,6 +39,13 @@ static func load_character(folder: String) -> Dictionary:
 	return result
 
 
+## Vetor unitário de uma das 8 direções.
+static func vector_from_direction(dir: String) -> Vector2:
+	var deg := {"east": 0, "south-east": 45, "south": 90, "south-west": 135,
+		"west": 180, "north-west": -135, "north": -90, "north-east": -45}
+	return Vector2.RIGHT.rotated(deg_to_rad(deg[dir]))
+
+
 ## Direção (das 8) mais próxima de um vetor. Godot tem y para baixo: 90° = sul.
 static func direction_from_vector(v: Vector2) -> String:
 	var i := wrapi(roundi(rad_to_deg(v.angle()) / 45.0), 0, 8)

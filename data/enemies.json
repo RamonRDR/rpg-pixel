@@ -1,0 +1,14 @@
+{
+ "_doc": "Inimigos da Floresta Verde (nível 1). Vida pensada nas metas do documento: o guerreiro mata o soldado em 3 golpes e aguenta cerca de 10 golpes dele. Alcances em px (1 corpo ~ 56 px).",
+ "soldado_brannoch": {
+  "life": 300, "damage": 10, "interval": 1.4, "speed": 42,
+  "behavior": "melee", "range": 34, "aggro": 190,
+  "release_frame": 4, "xp": 3
+ },
+ "lanceiro_brannoch": {
+  "life": 160, "damage": 14, "interval": 2.4, "speed": 40,
+  "behavior": "ranged", "range": 150, "keep_distance": 110, "aggro": 230,
+  "release_frame": 4, "telegraph": 0.45,
+  "projectile": "lanca", "projectile_speed": 190, "xp": 4
+ }
+}

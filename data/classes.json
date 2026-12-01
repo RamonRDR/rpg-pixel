@@ -1,0 +1,22 @@
+{
+ "_doc": "Equilíbrio inicial das classes (nível 1). Alcance em px na tela base 640x360 (1 corpo ~ 56 px). Ajuste à vontade jogando. Ver documento de design: Papel e equilíbrio das classes.",
+ "guerreiro": {
+  "characters": ["viking", "viking_mulher"],
+  "life": 100, "damage": 100, "interval": 1.2, "range": 40,
+  "attack": "attack", "release_frame": 4,
+  "trail": "rastro_machado"
+ },
+ "mago": {
+  "characters": ["mago", "maga"],
+  "life": 50, "damage": 75, "interval": 0.9, "range": 150,
+  "attack": "attack", "release_frame": 4,
+  "projectile": "magia_orbe", "projectile_speed": 220, "impact": "magia_impacto"
+ },
+ "arqueiro": {
+  "characters": ["arqueiro", "arqueira"],
+  "life": 60, "damage": 40, "interval": 0.5, "range": 170,
+  "attack": "atirar", "release_frame": 4,
+  "draw": "sacar", "draw_reset": 1.5,
+  "projectile": "flecha", "projectile_speed": 320
+ }
+}

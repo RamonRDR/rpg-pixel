@@ -14,13 +14,20 @@ O documento de design (história, classes, zonas, progressão e roadmap) fica no
 ## Controles
 - **WASD / setas:** andar. Combine duas teclas para as diagonais (8 direções).
 - **Espaço, J ou clique:** atacar.
-- **Tab:** trocar de personagem (viking / mago).
+- **Tab:** trocar de personagem (viking, viking mulher, mago, maga, arqueiro, arqueira).
+- **Segurar o ataque:** ataca sem parar, na cadência da classe.
+- **R:** recomeçar depois de cair.
+
+## Combate (cena de teste)
+Ondas de soldados e lanceiros de Brannoch aparecem em volta do jogador. Os números das classes e dos inimigos
+ficam em `data/classes.json` e `data/enemies.json` (alcance, cadência, dano, vida), fáceis de ajustar.
 
 ## Estrutura
 ```
 scenes/        cenas do Godot
 scripts/       código do jogo
-assets/        arte do jogo (personagens em assets/characters/<nome>/)
+assets/        arte do jogo: characters/ (heróis), enemies/ (inimigos), effects/ (efeitos e projéteis)
+data/          números de equilíbrio (classes e inimigos)
 tools/         ferramentas de arte (PixelLab)
 tests/         teste automático
 ```

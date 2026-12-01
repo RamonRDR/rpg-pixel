@@ -12,39 +12,6 @@
   "south-west"
  ],
  "animations": {
-  "attack": {
-   "sheet": "sheets/attack.png",
-   "rows": [
-    "south",
-    "south-east",
-    "east",
-    "north-east",
-    "north",
-    "north-west",
-    "west",
-    "south-west"
-   ],
-   "frames": {
-    "south": 7,
-    "south-east": 7,
-    "east": 7,
-    "north-east": 7,
-    "north": 7,
-    "north-west": 7,
-    "west": 7,
-    "south-west": 7
-   },
-   "frame_size": [
-    64,
-    64
-   ],
-   "fps": 14,
-   "loop": false,
-   "pivot": [
-    32,
-    61
-   ]
-  },
   "idle": {
    "sheet": "sheets/idle.png",
    "rows": [
@@ -68,15 +35,16 @@
     "south-west": 4
    },
    "frame_size": [
-    64,
-    64
+    96,
+    96
    ],
    "fps": 5,
    "loop": true,
    "pivot": [
-    32,
-    61
-   ]
+    48,
+    77
+   ],
+   "source_folder": "breathing_idle"
   },
   "walk": {
    "sheet": "sheets/walk.png",
@@ -101,15 +69,50 @@
     "south-west": 6
    },
    "frame_size": [
-    64,
-    64
+    96,
+    96
    ],
    "fps": 10,
    "loop": true,
    "pivot": [
-    32,
-    63
-   ]
+    48,
+    77
+   ],
+   "source_folder": "walking"
+  },
+  "attack": {
+   "sheet": "sheets/attack.png",
+   "rows": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "frames": {
+    "south": 8,
+    "south-east": 8,
+    "east": 8,
+    "north-east": 8,
+    "north": 8,
+    "north-west": 8,
+    "west": 8,
+    "south-west": 8
+   },
+   "frame_size": [
+    96,
+    96
+   ],
+   "fps": 12,
+   "loop": false,
+   "pivot": [
+    48,
+    77
+   ],
+   "source_folder": "attack_skel"
   }
  }
 }

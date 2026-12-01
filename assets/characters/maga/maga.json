@@ -1,0 +1,118 @@
+{
+ "name": "maga",
+ "source": "PixelLab",
+ "directions": [
+  "south",
+  "south-east",
+  "east",
+  "north-east",
+  "north",
+  "north-west",
+  "west",
+  "south-west"
+ ],
+ "animations": {
+  "idle": {
+   "sheet": "sheets/idle.png",
+   "rows": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "frames": {
+    "south": 4,
+    "south-east": 4,
+    "east": 4,
+    "north-east": 4,
+    "north": 4,
+    "north-west": 4,
+    "west": 4,
+    "south-west": 4
+   },
+   "frame_size": [
+    96,
+    96
+   ],
+   "fps": 5,
+   "loop": true,
+   "pivot": [
+    48,
+    77
+   ],
+   "source_folder": "breathing_idle"
+  },
+  "walk": {
+   "sheet": "sheets/walk.png",
+   "rows": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "frames": {
+    "south": 6,
+    "south-east": 6,
+    "east": 6,
+    "north-east": 6,
+    "north": 6,
+    "north-west": 6,
+    "west": 6,
+    "south-west": 6
+   },
+   "frame_size": [
+    96,
+    96
+   ],
+   "fps": 10,
+   "loop": true,
+   "pivot": [
+    48,
+    77
+   ],
+   "source_folder": "walking"
+  },
+  "attack": {
+   "sheet": "sheets/attack.png",
+   "rows": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "frames": {
+    "south": 8,
+    "south-east": 8,
+    "east": 8,
+    "north-east": 8,
+    "north": 8,
+    "north-west": 8,
+    "west": 8,
+    "south-west": 8
+   },
+   "frame_size": [
+    96,
+    96
+   ],
+   "fps": 12,
+   "loop": false,
+   "pivot": [
+    48,
+    77
+   ],
+   "source_folder": "attack_skel"
+  }
+ }
+}
