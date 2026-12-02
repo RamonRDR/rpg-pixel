@@ -1,6 +1,16 @@
 {
- "_doc": "Correções aplicadas na importação. mirror: direção_alvo -> direção_origem, usada invertida na horizontal.",
+ "_doc": "Correções aplicadas na importação. mirror: direção_alvo -> direção_origem, usada invertida na horizontal. use_folder: usa outra animação do PixelLab no lugar desta.",
  "lanceiro_brannoch": {
-  "attack": {"mirror": {"south-east": "south-west", "north-west": "north-east"}}
+  "attack": {
+   "mirror": {
+    "south-east": "south-west",
+    "north-west": "north-east"
+   }
+  }
+ },
+ "rainha_gwenna": {
+  "walk": {
+   "use_folder": "breathing_idle"
+  }
  }
 }
