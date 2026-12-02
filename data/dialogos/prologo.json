@@ -1,27 +1,154 @@
 {
  "falantes": {
-  "rei": ["Rei Artos", "res://assets/portraits/rei_artos.png"],
-  "edwin": ["Edwin", "res://assets/portraits/edwin.png"],
-  "merlin": ["Merlin", "res://assets/portraits/merlin.png"]
+  "rei": [
+   "Rei Artos",
+   "res://assets/portraits/rei_artos.png"
+  ],
+  "edwin": [
+   "Edwin",
+   "res://assets/portraits/edwin.png"
+  ],
+  "merlin": [
+   "Merlin",
+   "res://assets/portraits/merlin.png"
+  ],
+  "bors": [
+   "Sir Bors",
+   "res://assets/portraits/sir_bors.png"
+  ]
  },
  "passos": [
-  {"esperar": 1.0},
-  {"fala": "rei", "texto": "Bem-vindos, jovens combatentes de Lyonesse."},
-  {"fala": "rei", "texto": "Guerreiros, magos, arqueiros... não importa o caminho que escolheram. Hoje todos vocês dão o primeiro passo para servir a esta coroa."},
-  {"fala": "rei", "texto": "Os que se provarem dignos se tornarão cavaleiros do reino: os Sir e as Damas de Lyonesse, a guarda do rei e dos herdeiros do trono."},
-  {"fala": "rei", "texto": "Lyonesse sempre viveu do que a terra nos dá: madeira das florestas, peixe das nossas praias. E por gerações trocamos esses bens com nossos vizinhos de Brannoch, que nos mandam os vinhos e os frutos das montanhas."},
-  {"fala": "rei", "texto": "Mas notícias sombrias chegaram. As terras perto da fronteira estão morrendo. O rei de Brannoch pediu nossa ajuda, e partiremos em breve para descobrir o que..."},
-  {"entrada_arauto": true},
-  {"fala": "edwin", "texto": "Majestade! Perdoe-me interromper!"},
-  {"fala": "rei", "texto": "Edwin? O que é tão urgente que não pode esperar o fim da cerimônia?"},
-  {"fala": "edwin", "texto": "Estamos sendo atacados, Majestade! Soldados de Brannoch... os mesmos que esperavam para partir conosco... estão atacando os portões da cidade!"},
-  {"andar": "merlin", "para": [356, 186]},
-  {"virar": "merlin", "dir": "east"},
-  {"virar": "rei", "dir": "west"},
-  {"fala": "merlin", "texto": "Brannoch atacando um aliado que acabou de pedir ajuda... Isso não faz sentido, Artos."},
-  {"virar": "rei", "dir": "south"},
-  {"fala": "rei", "texto": "Não haverá tempo para cerimônias. Esta é a hora de provarem o seu valor."},
-  {"fala": "rei", "texto": "Vão! Defendam Lyonesse!"},
-  {"abrir_porta": true}
+  {
+   "guardas": "cerimonia"
+  },
+  {
+   "esperar": 1.0
+  },
+  {
+   "guardas": "arco"
+  },
+  {
+   "esperar": 0.8
+  },
+  {
+   "fala": "rei",
+   "texto": "Bem-vindos, jovens combatentes de Lyonesse."
+  },
+  {
+   "fala": "rei",
+   "texto": "Guerreiros, magos, arqueiros... não importa o caminho que escolheram. Hoje todos vocês dão o primeiro passo para servir a esta coroa."
+  },
+  {
+   "fala": "rei",
+   "texto": "Os que se provarem dignos se tornarão cavaleiros do reino: os Sir e as Damas de Lyonesse, a guarda do rei e dos herdeiros do trono."
+  },
+  {
+   "fala": "rei",
+   "texto": "Lyonesse sempre viveu do que a terra nos dá: madeira das florestas, peixe das nossas praias. E por gerações trocamos esses bens com nossos vizinhos de Brannoch, que nos mandam os vinhos e os frutos das montanhas."
+  },
+  {
+   "fala": "rei",
+   "texto": "Mas notícias sombrias chegaram. As terras perto da fronteira estão morrendo. O rei de Brannoch pediu nossa ajuda, e partiremos em breve para descobrir o que..."
+  },
+  {
+   "entrada_arauto": true
+  },
+  {
+   "fala": "edwin",
+   "texto": "Majestade! Perdoe-me interromper!"
+  },
+  {
+   "fala": "rei",
+   "texto": "Edwin? O que é tão urgente que não pode esperar o fim da cerimônia?"
+  },
+  {
+   "fala": "edwin",
+   "texto": "Estamos sendo atacados, Majestade! Soldados de Brannoch... os mesmos que esperavam para partir conosco... estão atacando os portões da cidade!"
+  },
+  {
+   "abrir_porta": true
+  },
+  {
+   "fala": "bors",
+   "texto": "Guardas, cinturão de defesa ao rei! Os demais, comigo!",
+   "auto": 1.6
+  },
+  {
+   "guardas": "baixar"
+  },
+  {
+   "guardas": "proteger"
+  },
+  {
+   "andar": "princesa",
+   "para": [
+    468,
+    206
+   ],
+   "velocidade": 80,
+   "dir": "south",
+   "junto": true
+  },
+  {
+   "andar": "rainha",
+   "para": [
+    414,
+    170
+   ],
+   "velocidade": 55,
+   "dir": "south",
+   "junto": true
+  },
+  {
+   "andar": "edwin",
+   "para": [
+    331,
+    196
+   ],
+   "velocidade": 60,
+   "dir": "south",
+   "junto": true
+  },
+  {
+   "guardas": "sair"
+  },
+  {
+   "andar": "merlin",
+   "para": [
+    356,
+    186
+   ]
+  },
+  {
+   "virar": "merlin",
+   "dir": "east"
+  },
+  {
+   "virar": "rei",
+   "dir": "west"
+  },
+  {
+   "fala": "merlin",
+   "texto": "Brannoch atacando um aliado que acabou de pedir ajuda... Isso não faz sentido, Artos."
+  },
+  {
+   "virar": "rei",
+   "dir": "south"
+  },
+  {
+   "fala": "rei",
+   "texto": "Não haverá tempo para cerimônias. Esta é a hora de provarem o seu valor."
+  },
+  {
+   "virar": "merlin",
+   "dir": "south"
+  },
+  {
+   "fala": "rei",
+   "texto": "Vão! Defendam Lyonesse!"
+  },
+  {
+   "abrir_porta": true
+  }
  ]
 }

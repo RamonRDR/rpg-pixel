@@ -1,0 +1,114 @@
+{
+ "name": "guarda_real",
+ "source": "PixelLab",
+ "directions": [
+  "south",
+  "south-east",
+  "east",
+  "north-east",
+  "north",
+  "north-west",
+  "west",
+  "south-west"
+ ],
+ "animations": {
+  "idle": {
+   "sheet": "sheets/idle.png",
+   "rows": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "frames": {
+    "south": 1,
+    "south-east": 1,
+    "east": 1,
+    "north-east": 1,
+    "north": 1,
+    "north-west": 1,
+    "west": 1,
+    "south-west": 1
+   },
+   "frame_size": [
+    64,
+    64
+   ],
+   "fps": 1,
+   "loop": true,
+   "pivot": [
+    32,
+    60
+   ]
+  },
+  "cerimonia": {
+   "sheet": "sheets/cerimonia.png",
+   "rows": [
+    "east",
+    "west"
+   ],
+   "frames": {
+    "east": 5,
+    "west": 5
+   },
+   "frame_size": [
+    64,
+    64
+   ],
+   "fps": 6,
+   "loop": false,
+   "pivot": [
+    32,
+    61
+   ]
+  },
+  "arco": {
+   "sheet": "sheets/arco.png",
+   "rows": [
+    "east",
+    "west"
+   ],
+   "frames": {
+    "east": 5,
+    "west": 5
+   },
+   "frame_size": [
+    64,
+    64
+   ],
+   "fps": 8,
+   "loop": false,
+   "pivot": [
+    32,
+    60
+   ]
+  },
+  "correr": {
+   "sheet": "sheets/correr.png",
+   "rows": [
+    "south",
+    "south-east",
+    "south-west"
+   ],
+   "frames": {
+    "south": 6,
+    "south-east": 6,
+    "south-west": 6
+   },
+   "frame_size": [
+    96,
+    96
+   ],
+   "fps": 10,
+   "loop": true,
+   "pivot": [
+    48,
+    78
+   ]
+  }
+ }
+}

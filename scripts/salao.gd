@@ -38,7 +38,11 @@ func _ready() -> void:
 	player.position = map.get_point("jogador", map.size / 2)
 	player.facing = "north"
 	map.entities.add_child(player)
+	for c in player.get_children():
+		if c is Camera2D:
+			_limit_camera(c)
 	_setup_door()
+	_spawn_guards()
 	add_child(dialogue)
 	_run_script(ROTEIRO)
 	var hint := Label.new()
@@ -58,7 +62,6 @@ const DOOR_SIZE := Vector2(87, 73)
 var door: AnimatedSprite2D
 var door_block: StaticBody2D
 var door_open := false
-var _exit_msg: Label
 
 
 func _setup_door() -> void:
@@ -77,6 +80,12 @@ func _setup_door() -> void:
 	door.position = DOOR_POS
 	door.frame = 0
 	map.ground.add_child(door)  # faz parte da parede: fica sob os personagens
+	var arch := Sprite2D.new()  # pedras do arco: por cima de quem passa pela porta
+	arch.texture = load("res://maps/arco_porta.png")
+	arch.centered = false
+	arch.position = Vector2(322, 466)
+	arch.z_index = 5
+	add_child(arch)
 	_add_door_block()
 
 
@@ -113,9 +122,11 @@ func _herald_entrance() -> void:
 	h.visible = false
 	map.entities.add_child(h)
 	npcs["edwin"] = {"s": h, "c": c}
+	await _cam_to(396, 0.9)  # a câmera desce até a porta
 	open_door()
 	await door.animation_finished
 	h.visible = true
+	_cam_follow = h  # e sobe junto com o Edwin
 	h.offset = c["offsets"]["walk"]
 	h.speed_scale = 1.6  # passinhos rápidos: "correndinho"
 	for i in range(1, HERALD_PATH.size()):
@@ -129,6 +140,8 @@ func _herald_entrance() -> void:
 	h.speed_scale = 1.0
 	h.offset = c["offsets"]["idle"]
 	h.play("idle_north")
+	_cam_follow = null
+	await _cam_to(268, 0.6)
 
 
 ## Abre a porta (no futuro, chamado quando a cerimônia terminar).
@@ -146,18 +159,63 @@ func _unhandled_input(event: InputEvent) -> void:
 		open_door()
 
 
+var _cam_follow: Node2D = null  ## durante a cena, a câmera acompanha este personagem
+
+
+func _cam_to(y: float, dur: float) -> void:
+	var t := create_tween()
+	t.tween_property(_scene_cam, "position:y", clampf(y, 180, 396), dur).set_trans(Tween.TRANS_SINE)
+	await t.finished
+
+
 func _physics_process(_delta: float) -> void:
-	# saída: atravessar o vão da porta aberta
-	if door_open and player.position.y > DOOR_POS.y + DOOR_SIZE.y - 18 \
-			and player.position.x > DOOR_POS.x and player.position.x < DOOR_POS.x + DOOR_SIZE.x:
-		if _exit_msg == null:
-			_exit_msg = Label.new()
-			_exit_msg.text = "Saindo do salão... (próxima cena: pátio interno)"
-			_exit_msg.add_theme_font_size_override("font_size", 10)
-			_exit_msg.position = Vector2(180, 170)
-			var l := CanvasLayer.new()
-			l.add_child(_exit_msg)
-			add_child(l)
+	if _scene_cam and is_instance_valid(_cam_follow):
+		var y := clampf(_cam_follow.position.y - 20, 180, 396)
+		_scene_cam.position.y = lerpf(_scene_cam.position.y, y, 0.12)
+	# saída: chegar à porta pergunta se quer sair do castelo
+	if player.is_physics_processing() and not _asking 			and player.position.y > DOOR_POS.y + DOOR_SIZE.y - 46 			and player.position.x > DOOR_POS.x and player.position.x < DOOR_POS.x + DOOR_SIZE.x:
+		_ask_exit()
+
+
+var _asking := false
+
+
+func _ask_exit() -> void:
+	_asking = true
+	player.set_physics_process(false)
+	player.velocity = Vector2.ZERO
+	var r := await dialogue.ask("", "", "Deseja sair do Salão do Trono e ir para o Pátio Interno?", ["Sim", "Não"])
+	if r == 0:
+		open_door()
+		var fade := ColorRect.new()
+		fade.color = Color(0, 0, 0, 0)
+		fade.size = Vector2(640, 360)
+		var l := CanvasLayer.new()
+		l.layer = 20
+		l.add_child(fade)
+		add_child(l)
+		var t := create_tween()
+		t.tween_property(fade, "color:a", 1.0, 0.8)
+		await t.finished
+		var msg := Label.new()
+		msg.text = "Pátio interno: em construção"
+		msg.add_theme_font_override("font", DialogueBox.FONT)
+		msg.add_theme_font_size_override("font_size", 16)
+		msg.position = Vector2(220, 170)
+		l.add_child(msg)
+		return
+	player.position.y = DOOR_POS.y + DOOR_SIZE.y - 60  # volta um passo para dentro
+	player.set_physics_process(true)
+	await get_tree().create_timer(0.3).timeout
+	_asking = false
+
+
+## Limita a câmera ao tamanho do mapa: nunca mostra a borda preta.
+func _limit_camera(cam: Camera2D) -> void:
+	cam.limit_left = 0
+	cam.limit_top = 0
+	cam.limit_right = int(map.size.x)
+	cam.limit_bottom = int(map.size.y)
 
 
 ## Executa o roteiro de uma cena (falas, andar, virar, porta). O jogador fica parado.
@@ -171,15 +229,27 @@ func _run_script(path: String) -> void:
 			await get_tree().create_timer(float(step["esperar"])).timeout
 		elif step.has("fala"):
 			var w: Array = who[step["fala"]]
-			await dialogue.say(w[0], w[1], step["texto"])
+			await dialogue.say(w[0], w[1], step["texto"], float(step.get("auto", 0.0)))
 		elif step.has("entrada_arauto"):
 			dialogue.close()
 			await _herald_entrance()
 		elif step.has("andar"):
 			dialogue.close()
-			await _walk(step["andar"], Vector2(step["para"][0], step["para"][1]))
+			var to := Vector2(step["para"][0], step["para"][1])
+			var spd := float(step.get("velocidade", 45.0))
+			var end_dir := str(step.get("dir", ""))
+			if step.get("junto", false):  # "junto": anda enquanto a cena continua
+				_walk(step["andar"], to, spd, end_dir)
+			else:
+				await _walk(step["andar"], to, spd, end_dir)
 		elif step.has("virar"):
 			_face(step["virar"], step["dir"])
+		elif step.has("guardas"):
+			if step["guardas"] == "sair":
+				dialogue.close()
+				await _guards_exit_scene()
+			else:
+				_guards_do(step["guardas"])
 		elif step.has("abrir_porta"):
 			dialogue.close()
 			open_door()
@@ -198,7 +268,8 @@ func _set_player_control(on: bool) -> void:
 		player.velocity = Vector2.ZERO
 		_player_cam = get_viewport().get_camera_2d()
 		_scene_cam = Camera2D.new()
-		_scene_cam.position = Vector2(384, 240)
+		_scene_cam.position = Vector2(384, 268)
+		_limit_camera(_scene_cam)
 		add_child(_scene_cam)
 		_scene_cam.make_current()
 	elif _scene_cam:
@@ -213,14 +284,186 @@ func _face(npc: String, dir: String) -> void:
 	n["s"].play("idle_" + dir)
 
 
-func _walk(npc: String, to: Vector2, speed := 45.0) -> void:
+func _walk(npc: String, to: Vector2, speed := 45.0, end_dir := "") -> void:
 	var n: Dictionary = npcs[npc]
 	var s: AnimatedSprite2D = n["s"]
 	s.offset = n["c"]["offsets"]["walk"]
+	s.speed_scale = clampf(speed / 45.0, 1.0, 1.8)
 	s.play("walk_" + SpriteLoader.direction_from_vector(to - s.position))
 	var t := create_tween()
 	t.tween_property(s, "position", to, s.position.distance_to(to) / speed)
 	await t.finished
+	s.speed_scale = 1.0
+	if end_dir != "":
+		_face(npc, end_dir)
+
+
+## Guarda de honra: duas fileiras viradas para o tapete.
+const GUARD := "res://assets/npcs/guarda_real"
+const GUARD_ROWS := [252, 282, 312, 342, 372, 402, 432, 462]
+const GUARD_X := {"east": 318, "west": 450}  ## fileira da esquerda olha para leste
+## Na ordem do Sir Bors, as 3 fileiras de baixo saem com ele; as 3 de cima formam
+## uma linha de proteção diante do trono, na altura dos braseiros de cima.
+const EXIT_ROWS := [342, 372, 402, 432, 462]
+const TOP_ROWS := [252, 282, 312]  ## formam a linha diante do trono; as de baixo ficam no lugar
+const LINE_Y := 256.0
+const LINE_X := [300, 334, 368, 400, 434, 468]
+var guards := []
+
+
+func _spawn_guards() -> void:
+	var c := SpriteLoader.load_character(GUARD)
+	for dir in GUARD_X:
+		for y in GUARD_ROWS:
+			var s := AnimatedSprite2D.new()
+			s.sprite_frames = c["frames"]
+			s.offset = c["offsets"]["idle"]
+			s.position = Vector2(GUARD_X[dir], y)
+			s.play("idle_" + dir)
+			map.entities.add_child(s)
+			guards.append({"s": s, "c": c, "dir": dir})
+
+
+## Ações da guarda no roteiro: cerimonia, arco, baixar, sair. Não bloqueiam a cena.
+func _guards_do(what: String) -> void:
+	for i in guards.size():
+		var g: Dictionary = guards[i]
+		var s: AnimatedSprite2D = g["s"]
+		match what:
+			"cerimonia":
+				_guard_play(g, "cerimonia", false)
+			"arco":
+				_guard_play(g, "arco", false)
+			"baixar":
+				_guard_lower(g)
+			"proteger":
+				_guard_to_line(g)
+
+
+## Sir Bors, chefe da guarda, entra no corredor pela frente dos guardas e desce pelo
+## meio dos recrutas; os guardas entram atrás dele em coluna dupla, fileira por fileira.
+## A câmera acompanha a tropa até a porta e depois volta ao trono.
+const BORS_SPEED := 95.0
+const AISLE_TOP := 240.0
+
+
+func _guards_exit_scene() -> void:
+	var b: Dictionary = npcs["sir_bors"]
+	var bs: AnimatedSprite2D = b["s"]
+	bs.offset = b["c"]["offsets"]["walk"]
+	bs.speed_scale = 1.6
+	_cam_follow = bs
+	var start := bs.position
+	var bors_path: Array = [Vector2(start.x, AISLE_TOP), Vector2(384, AISLE_TOP), Vector2(384, 540), Vector2(384, 600)]
+	_run_path(bs, b["c"], bors_path, "walk")
+	var to_aisle: float = start.distance_to(bors_path[0]) + bors_path[0].distance_to(bors_path[1])
+	var last: Dictionary
+	var last_delay := -1.0
+	for g in _exit_guards():
+		var delay: float = _guard_slot_delay(g, to_aisle)
+		if delay > last_delay:
+			last_delay = delay
+			last = g
+	for g in _exit_guards():
+		if g != last:
+			_guard_exit(g, _guard_slot_delay(g, to_aisle))
+	await get_tree().create_timer(maxf(0.0, last_delay - 0.2)).timeout
+	_cam_follow = last["s"]
+	await _guard_exit(last, 0.2)
+	_cam_follow = null
+	await get_tree().create_timer(0.3).timeout
+	await _cam_to(268, 1.0)
+
+
+## Cada fileira ocupa uma vaga atrás do Sir Bors, espaçada como as fileiras (30 px):
+## o guarda sai do lugar na hora exata em que a vaga dele passa pela sua altura.
+const COLUMN_GAP := 30.0
+
+
+func _guard_slot_delay(g: Dictionary, to_aisle: float) -> float:
+	var s: AnimatedSprite2D = g["s"]
+	var row := EXIT_ROWS.find(int(s.position.y))
+	var slot_time := (to_aisle + (s.position.y - AISLE_TOP) + COLUMN_GAP * (row + 1)) / BORS_SPEED
+	var side_step := absf(s.position.x - (374.0 if g["dir"] == "east" else 394.0)) / BORS_SPEED
+	return maxf(0.0, slot_time - side_step)
+
+
+func _exit_guards() -> Array:
+	return guards.filter(func(g): return int(g["s"].position.y) in EXIT_ROWS)
+
+
+## Guarda das fileiras de cima: termina de pegar o escudo e vai para a linha diante do trono.
+func _guard_to_line(g: Dictionary) -> void:
+	var s: AnimatedSprite2D = g["s"]
+	var y := int(s.position.y)
+	if not y in TOP_ROWS:
+		return
+	var top := TOP_ROWS
+	var slot: int = top.find(y) if g["dir"] == "east" else 3 + (2 - top.find(y))
+	var to := Vector2(LINE_X[slot], LINE_Y)
+	await get_tree().create_timer(0.1).timeout
+	while s.is_playing() and (s.animation.begins_with("arco") or s.animation.begins_with("cerimonia")):
+		await s.animation_finished
+	s.offset = g["c"]["offsets"]["correr"]
+	var d := SpriteLoader.direction_from_vector(to - s.position)
+	d = {"east": "south-east", "west": "south-west", "north": "south", "north-east": "south-east", "north-west": "south-west"}.get(d, d)
+	s.play("correr_" + d)
+	var t := create_tween()
+	t.tween_property(s, "position", to, s.position.distance_to(to) / 70.0)
+	await t.finished
+	s.offset = g["c"]["offsets"]["idle"]
+	s.play("idle_south")  # de frente para a sala, espada na mão
+
+
+func _run_path(s: AnimatedSprite2D, c: Dictionary, path: Array, anim: String) -> void:
+	for to: Vector2 in path:
+		s.play("%s_%s" % [anim, SpriteLoader.direction_from_vector(to - s.position)])
+		var t := create_tween()
+		t.tween_property(s, "position", to, s.position.distance_to(to) / 95.0)
+		await t.finished
+	s.visible = false
+
+
+func _guard_play(g: Dictionary, anim: String, backwards: bool) -> void:
+	var s: AnimatedSprite2D = g["s"]
+	s.offset = g["c"]["offsets"][anim]
+	if backwards:
+		s.play_backwards("%s_%s" % [anim, g["dir"]])
+	else:
+		s.play("%s_%s" % [anim, g["dir"]])
+
+
+func _guard_lower(g: Dictionary) -> void:
+	var s: AnimatedSprite2D = g["s"]
+	_guard_play(g, "arco", true)  # baixa a espada
+	await s.animation_finished
+	_guard_play(g, "cerimonia", true)  # pega o escudo
+	await s.animation_finished
+	s.offset = g["c"]["offsets"]["idle"]
+	if int(s.position.y) in TOP_ROWS or int(s.position.y) in EXIT_ROWS:
+		s.play("idle_south")  # já se vira para a porta
+	else:
+		_guard_play(g, "cerimonia", false)  # fileiras de baixo voltam à guarda de honra
+
+
+func _guard_exit(g: Dictionary, delay: float) -> void:
+	var s: AnimatedSprite2D = g["s"]
+	await get_tree().create_timer(delay).timeout
+	while s.is_playing() and (s.animation.begins_with("arco") or s.animation.begins_with("cerimonia")):
+		await s.animation_finished  # termina de baixar a espada e pegar o escudo
+	var col_x := 374.0 if g["dir"] == "east" else 394.0  # coluna dupla no tapete
+	var path := [Vector2(col_x, s.position.y + COLUMN_GAP * 0.25), Vector2(col_x, 610)]
+	s.offset = g["c"]["offsets"]["correr"]
+	for to: Vector2 in path:
+		var d := SpriteLoader.direction_from_vector(to - s.position)
+		d = {"east": "south-east", "west": "south-west"}.get(d, d)
+		if not d in ["south", "south-east", "south-west"]:
+			d = "south"
+		s.play("correr_" + d)
+		var t := create_tween()
+		t.tween_property(s, "position", to, s.position.distance_to(to) / BORS_SPEED)
+		await t.finished
+	s.visible = false
 
 
 func _spawn_npc(folder: String, dir: String, pos: Vector2, key := "") -> void:

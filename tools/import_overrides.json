@@ -12,5 +12,14 @@
   "walk": {
    "use_folder": "breathing_idle"
   }
- }
+ },
+ "sir_bors": {
+  "walk": {
+   "mirror": {
+    "west": "east"
+   },
+   "use_folder_south": "walk_sul_v2"
+  }
+ },
+ "_doc_sir_bors": "walk sul refeito no PixelLab (walk_sul_v2); oeste espelhado do leste"
 }
