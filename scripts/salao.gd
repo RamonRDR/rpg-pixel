@@ -18,6 +18,9 @@ const CAST := {
 
 var player: Player
 var map := TmxMap.new()
+var npcs := {}  ## ponto -> {"s": AnimatedSprite2D, "c": dados do personagem}
+var dialogue := DialogueBox.new()
+const ROTEIRO := "res://data/dialogos/prologo.json"
 
 
 func _ready() -> void:
@@ -30,15 +33,16 @@ func _ready() -> void:
 	map.load_map(MAP)
 	for point in CAST:
 		var c: Array = CAST[point]
-		_spawn_npc(c[0], c[1], map.get_point(point))
+		_spawn_npc(c[0], c[1], map.get_point(point), point)
 	player = Player.new()
 	player.position = map.get_point("jogador", map.size / 2)
 	player.facing = "north"
 	map.entities.add_child(player)
 	_setup_door()
-	_herald_entrance()
+	add_child(dialogue)
+	_run_script(ROTEIRO)
 	var hint := Label.new()
-	hint.text = "Salão do trono  |  WASD/setas: andar  |  Tab: trocar herói  |  O: abrir a porta (teste)"
+	hint.text = "Salão do trono  |  WASD/setas: andar  |  Tab: trocar herói  |  Enter/clique: avançar diálogo  |  O: abrir a porta (teste)"
 	hint.add_theme_font_size_override("font_size", 8)
 	hint.modulate = Color(1, 1, 1, 0.7)
 	hint.position = Vector2(6, 4)
@@ -108,7 +112,7 @@ func _herald_entrance() -> void:
 	h.position = HERALD_PATH[0]
 	h.visible = false
 	map.entities.add_child(h)
-	await get_tree().create_timer(1.2).timeout
+	npcs["edwin"] = {"s": h, "c": c}
 	open_door()
 	await door.animation_finished
 	h.visible = true
@@ -156,7 +160,70 @@ func _physics_process(_delta: float) -> void:
 			add_child(l)
 
 
-func _spawn_npc(folder: String, dir: String, pos: Vector2) -> void:
+## Executa o roteiro de uma cena (falas, andar, virar, porta). O jogador fica parado.
+func _run_script(path: String) -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var who: Dictionary = data["falantes"]
+	await get_tree().process_frame
+	_set_player_control(false)
+	for step in data["passos"]:
+		if step.has("esperar"):
+			await get_tree().create_timer(float(step["esperar"])).timeout
+		elif step.has("fala"):
+			var w: Array = who[step["fala"]]
+			await dialogue.say(w[0], w[1], step["texto"])
+		elif step.has("entrada_arauto"):
+			dialogue.close()
+			await _herald_entrance()
+		elif step.has("andar"):
+			dialogue.close()
+			await _walk(step["andar"], Vector2(step["para"][0], step["para"][1]))
+		elif step.has("virar"):
+			_face(step["virar"], step["dir"])
+		elif step.has("abrir_porta"):
+			dialogue.close()
+			open_door()
+	dialogue.close()
+	_set_player_control(true)
+
+
+var _scene_cam: Camera2D
+var _player_cam: Camera2D
+
+
+## Durante a cena, o jogador fica parado e a câmera mostra o trono e o tapete.
+func _set_player_control(on: bool) -> void:
+	player.set_physics_process(on)
+	if not on:
+		player.velocity = Vector2.ZERO
+		_player_cam = get_viewport().get_camera_2d()
+		_scene_cam = Camera2D.new()
+		_scene_cam.position = Vector2(384, 240)
+		add_child(_scene_cam)
+		_scene_cam.make_current()
+	elif _scene_cam:
+		if _player_cam:
+			_player_cam.make_current()
+		_scene_cam.queue_free()
+
+
+func _face(npc: String, dir: String) -> void:
+	var n: Dictionary = npcs[npc]
+	n["s"].offset = n["c"]["offsets"]["idle"]
+	n["s"].play("idle_" + dir)
+
+
+func _walk(npc: String, to: Vector2, speed := 45.0) -> void:
+	var n: Dictionary = npcs[npc]
+	var s: AnimatedSprite2D = n["s"]
+	s.offset = n["c"]["offsets"]["walk"]
+	s.play("walk_" + SpriteLoader.direction_from_vector(to - s.position))
+	var t := create_tween()
+	t.tween_property(s, "position", to, s.position.distance_to(to) / speed)
+	await t.finished
+
+
+func _spawn_npc(folder: String, dir: String, pos: Vector2, key := "") -> void:
 	var c := SpriteLoader.load_character(folder)
 	var s := AnimatedSprite2D.new()
 	s.sprite_frames = c["frames"]
@@ -165,6 +232,8 @@ func _spawn_npc(folder: String, dir: String, pos: Vector2) -> void:
 	s.play("idle_" + dir)
 	s.frame = randi() % 3  # não respiram todos juntos
 	map.entities.add_child(s)
+	if key != "":
+		npcs[key] = {"s": s, "c": c}
 
 
 func _setup_input() -> void:
