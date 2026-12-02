@@ -51,6 +51,11 @@ def main():
     data = {"name": name, "source": "PixelLab", "directions": ORDER, "animations": {}}
 
     for anim, (folders, fps, loop) in ANIMS.items():
+        # "use_folder": usa outra animação no lugar desta (ex.: a rainha "desliza"
+        # usando o idle como andar, porque o vestido some na caminhada gerada).
+        forced = OVERRIDES.get(name, {}).get(anim, {}).get("use_folder")
+        if forced:
+            folders = [forced]
         folder = next((f for f in folders if f in available), None)
         if folder is None:
             continue
