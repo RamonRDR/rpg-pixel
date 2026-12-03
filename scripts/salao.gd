@@ -35,16 +35,18 @@ func _ready() -> void:
 		var c: Array = CAST[point]
 		_spawn_npc(c[0], c[1], map.get_point(point), point)
 	player = Player.new()
-	player.position = map.get_point("jogador", map.size / 2)
+	var back := Game.prologo_feito and Game.spawn == "do_patio"  # voltando do pátio
+	player.position = Vector2(384, 505) if back else map.get_point("jogador", map.size / 2)
 	player.facing = "north"
 	map.entities.add_child(player)
 	for c in player.get_children():
 		if c is Camera2D:
 			_limit_camera(c)
 	_setup_door()
-	_spawn_guards()
 	add_child(dialogue)
-	_run_script(ROTEIRO)
+	if not back:
+		_spawn_guards()
+		_run_script(ROTEIRO)
 	var hint := Label.new()
 	hint.text = "Salão do trono  |  WASD/setas: andar  |  Tab: trocar herói  |  Enter/clique: avançar diálogo  |  O: abrir a porta (teste)"
 	hint.add_theme_font_size_override("font_size", 8)
@@ -187,22 +189,8 @@ func _ask_exit() -> void:
 	var r := await dialogue.ask("", "", "Deseja sair do Salão do Trono e ir para o Pátio Interno?", ["Sim", "Não"])
 	if r == 0:
 		open_door()
-		var fade := ColorRect.new()
-		fade.color = Color(0, 0, 0, 0)
-		fade.size = Vector2(640, 360)
-		var l := CanvasLayer.new()
-		l.layer = 20
-		l.add_child(fade)
-		add_child(l)
-		var t := create_tween()
-		t.tween_property(fade, "color:a", 1.0, 0.8)
-		await t.finished
-		var msg := Label.new()
-		msg.text = "Pátio interno: em construção"
-		msg.add_theme_font_override("font", DialogueBox.FONT)
-		msg.add_theme_font_size_override("font_size", 16)
-		msg.position = Vector2(220, 170)
-		l.add_child(msg)
+		Game.prologo_feito = true
+		Game.travel("res://scenes/patio.tscn#do_salao")
 		return
 	player.position.y = DOOR_POS.y + DOOR_SIZE.y - 60  # volta um passo para dentro
 	player.set_physics_process(true)
