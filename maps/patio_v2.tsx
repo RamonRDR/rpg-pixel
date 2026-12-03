@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<tileset version="1.10" tiledversion="1.12.2" name="patio_v2" tilewidth="1800" tileheight="1800" tilecount="37" columns="0">
+<tileset version="1.10" tiledversion="1.12.2" name="patio_v2" tilewidth="1800" tileheight="1800" tilecount="44" columns="0">
  <grid orientation="orthogonal" width="1" height="1"/>
  <tile id="0">
   <image source="teste_quartel/quartel_QuartelL.png" width="1020" height="298"/>
@@ -111,5 +111,26 @@
  </tile>
  <tile id="36">
   <image source="arquearia/fardos_palha.png" width="73" height="52"/>
+ </tile>
+ <tile id="37">
+  <image source="areas/cerca_h_800.png" width="800" height="31"/>
+ </tile>
+ <tile id="38">
+  <image source="areas/cerca_h_331.png" width="331" height="31"/>
+ </tile>
+ <tile id="39">
+  <image source="areas/cerca_h_411.png" width="411" height="31"/>
+ </tile>
+ <tile id="40">
+  <image source="areas/cerca_v_352.png" width="12" height="352"/>
+ </tile>
+ <tile id="41">
+  <image source="areas/cerca_h_251.png" width="251" height="31"/>
+ </tile>
+ <tile id="42">
+  <image source="areas/cerca_h_560.png" width="560" height="31"/>
+ </tile>
+ <tile id="43">
+  <image source="areas/cerca_v_312.png" width="12" height="312"/>
  </tile>
 </tileset>
