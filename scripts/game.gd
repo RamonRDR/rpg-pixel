@@ -8,6 +8,28 @@ static var spawn := ""  ## ponto do mapa de destino onde o jogador aparece
 const FADE := 0.6
 
 
+## Cria as ações de controle se ainda não existirem (permite abrir um mapa direto).
+static func setup_input() -> void:
+	var keys := {
+		"move_up": [KEY_W, KEY_UP], "move_down": [KEY_S, KEY_DOWN],
+		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
+		"attack": [KEY_SPACE, KEY_J], "switch_character": [KEY_TAB], "restart": [KEY_R],
+	}
+	for action in keys:
+		if InputMap.has_action(action):
+			continue
+		InputMap.add_action(action)
+		for key in keys[action]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = key
+			InputMap.action_add_event(action, ev)
+	if not InputMap.has_action("attack_click"):
+		InputMap.add_action("attack_click")
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		InputMap.action_add_event("attack_click", click)
+
+
 ## Escurece a tela e troca de cena; "destino" = "res://cena.tscn#ponto".
 static func travel(destino: String) -> void:
 	var tree := Engine.get_main_loop() as SceneTree

@@ -109,22 +109,4 @@ func _draw() -> void:
 
 
 func _setup_input() -> void:
-	var keys := {
-		"move_up": [KEY_W, KEY_UP], "move_down": [KEY_S, KEY_DOWN],
-		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
-		"attack": [KEY_SPACE, KEY_J], "switch_character": [KEY_TAB], "restart": [KEY_R],
-	}
-	for action in keys:
-		if InputMap.has_action(action):
-			continue
-		InputMap.add_action(action)
-		for key in keys[action]:
-			var ev := InputEventKey.new()
-			ev.physical_keycode = key
-			InputMap.action_add_event(action, ev)
-	# clique: mira no inimigo clicado (ou atira na direção do chão clicado)
-	if not InputMap.has_action("attack_click"):
-		InputMap.add_action("attack_click")
-		var click := InputEventMouseButton.new()
-		click.button_index = MOUSE_BUTTON_LEFT
-		InputMap.action_add_event("attack_click", click)
+	Game.setup_input()

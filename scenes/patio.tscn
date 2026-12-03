@@ -4,5 +4,5 @@
 
 [node name="Patio" type="Node2D"]
 script = ExtResource("1")
-map_path = "res://maps/patio_interno.tmx"
+map_path = "res://maps/patio_v2.tmx"
 place = "Pátio Interno"

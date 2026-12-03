@@ -15,6 +15,7 @@ var _armed := false  ## só vigia as saídas depois que o jogador sai de todas e
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color.BLACK)
+	Game.setup_input()
 	add_child(map)
 	map.load_map(map_path)
 	map.set_group_visible("destruicao", not Game.patio_reconstruido)

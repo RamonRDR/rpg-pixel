@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="67" height="40" tilewidth="48" tileheight="48" infinite="0" nextlayerid="8" nextobjectid="120">
+ <tileset firstgid="1" source="patio_v2.tsx"/>
+ <imagelayer id="1" name="chao">
+  <image source="chao_patio_v2.png" width="3216" height="1920"/>
+ </imagelayer>
+ <objectgroup id="2" name="objetos">
+  <object id="1" name="muralha_tras" gid="9" x="0" y="409" width="3216" height="175"/>
+  <object id="2" name="muralha_lateral" gid="12" x="0" y="1770" width="65" height="1458"/>
+  <object id="3" name="muralha_lateral_dir" gid="13" x="3151" y="1770" width="65" height="1458"/>
+  <object id="4" name="portao" gid="17" x="1468" y="1921" width="280" height="212"/>
+  <object id="5" name="muralha_frente_esq" gid="10" x="0" y="1920" width="1482" height="175"/>
+  <object id="6" name="muralha_frente_dir" gid="11" x="1734" y="1920" width="1482" height="175"/>
+  <object id="7" name="torre_porta" gid="16" x="-9" y="410" width="82" height="212"/>
+  <object id="8" name="torre_porta" gid="16" x="3142" y="410" width="82" height="212"/>
+  <object id="9" name="torre_limpa" gid="15" x="-12" y="1920" width="88" height="212"/>
+  <object id="10" name="torre_limpa" gid="15" x="3139" y="1920" width="88" height="212"/>
+  <object id="11" name="quartel" gid="1" x="140" y="640" width="1020" height="298"/>
+  <object id="12" name="castelo" gid="2" x="1239" y="720" width="738" height="475"/>
+  <object id="13" name="torre_merlin" gid="3" x="2037" y="690" width="210" height="643"/>
+  <object id="14" name="estabulo" gid="4" x="2310" y="640" width="502" height="242"/>
+  <object id="15" name="meiaporta_1" gid="18" x="2353" y="636" width="74" height="45"/>
+  <object id="16" name="meiaporta_2" gid="19" x="2468" y="636" width="74" height="45"/>
+  <object id="17" name="meiaporta_3" gid="20" x="2583" y="636" width="73" height="45"/>
+  <object id="18" name="meiaporta_4" gid="21" x="2698" y="636" width="73" height="45"/>
+  <object id="19" name="casa_cavalarico" gid="5" x="2862" y="640" width="226" height="251"/>
+  <object id="20" name="casa_bors" gid="6" x="200" y="1250" width="290" height="283"/>
+  <object id="21" name="canteiro_flores" gid="8" x="180" y="1360" width="153" height="49"/>
+  <object id="22" name="canteiro_flores" gid="8" x="360" y="1360" width="153" height="49"/>
+  <object id="23" name="canteiro_arvore" gid="7" x="550" y="1250" width="138" height="204"/>
+  <object id="24" name="canteiro_arvore" gid="7" x="1069" y="960" width="138" height="204"/>
+  <object id="25" name="canteiro_arvore" gid="7" x="2007" y="960" width="138" height="204"/>
+  <object id="26" name="canteiro_flores" gid="8" x="1348" y="800" width="153" height="49"/>
+  <object id="27" name="canteiro_flores" gid="8" x="1715" y="800" width="153" height="49"/>
+  <object id="28" name="cerca_reta" gid="22" x="2310" y="820" width="80" height="31"/>
+  <object id="29" name="cerca_reta" gid="22" x="2390" y="820" width="80" height="31"/>
+  <object id="30" name="cerca_reta" gid="22" x="2470" y="820" width="80" height="31"/>
+  <object id="31" name="cerca_reta" gid="22" x="2550" y="820" width="80" height="31"/>
+  <object id="32" name="cerca_reta" gid="22" x="2630" y="820" width="80" height="31"/>
+  <object id="33" name="cerca_reta" gid="22" x="2710" y="820" width="80" height="31"/>
+  <object id="34" name="cerca_reta" gid="22" x="2790" y="820" width="80" height="31"/>
+  <object id="35" name="cerca_reta" gid="22" x="2870" y="820" width="80" height="31"/>
+  <object id="36" name="cerca_reta" gid="22" x="2950" y="820" width="80" height="31"/>
+  <object id="37" name="cerca_reta" gid="22" x="3030" y="820" width="80" height="31"/>
+  <object id="38" name="cerca_reta" gid="22" x="2310" y="1180" width="80" height="31"/>
+  <object id="39" name="cerca_reta" gid="22" x="2390" y="1180" width="80" height="31"/>
+  <object id="40" name="cerca_reta" gid="22" x="2470" y="1180" width="80" height="31"/>
+  <object id="41" name="cerca_reta" gid="22" x="2550" y="1180" width="80" height="31"/>
+  <object id="42" name="porteira" gid="25" x="2630" y="1180" width="64" height="33"/>
+  <object id="43" name="cerca_reta" gid="22" x="2710" y="1180" width="80" height="31"/>
+  <object id="44" name="cerca_reta" gid="22" x="2790" y="1180" width="80" height="31"/>
+  <object id="45" name="cerca_reta" gid="22" x="2870" y="1180" width="80" height="31"/>
+  <object id="46" name="cerca_reta" gid="22" x="2950" y="1180" width="80" height="31"/>
+  <object id="47" name="cerca_reta" gid="22" x="3030" y="1180" width="80" height="31"/>
+  <object id="48" name="cerca_vertical" gid="23" x="2310" y="882" width="12" height="62"/>
+  <object id="49" name="cerca_vertical" gid="23" x="2310" y="944" width="12" height="62"/>
+  <object id="50" name="cerca_vertical" gid="23" x="2310" y="1006" width="12" height="62"/>
+  <object id="51" name="cerca_vertical" gid="23" x="2310" y="1068" width="12" height="62"/>
+  <object id="52" name="cerca_vertical" gid="23" x="2310" y="1130" width="12" height="62"/>
+  <object id="53" name="cerca_vertical" gid="23" x="3098" y="882" width="12" height="62"/>
+  <object id="54" name="cerca_vertical" gid="23" x="3098" y="944" width="12" height="62"/>
+  <object id="55" name="cerca_vertical" gid="23" x="3098" y="1006" width="12" height="62"/>
+  <object id="56" name="cerca_vertical" gid="23" x="3098" y="1068" width="12" height="62"/>
+  <object id="57" name="cerca_vertical" gid="23" x="3098" y="1130" width="12" height="62"/>
+  <object id="58" name="cocho" gid="28" x="2460" y="930" width="60" height="28"/>
+  <object id="59" name="balde" gid="29" x="2530" y="935" width="24" height="33"/>
+  <object id="60" name="fardo_feno" gid="26" x="2720" y="900" width="45" height="28"/>
+  <object id="61" name="monte_feno" gid="27" x="2920" y="1000" width="54" height="34"/>
+  <object id="62" name="fardo_feno" gid="26" x="2980" y="1120" width="45" height="28"/>
+  <object id="63" name="monte_feno" gid="27" x="2500" y="1110" width="54" height="34"/>
+  <object id="64" name="alvo" gid="30" x="1000" y="1350" width="41" height="55"/>
+  <object id="65" name="alvo" gid="30" x="1100" y="1350" width="41" height="55"/>
+  <object id="66" name="alvo_flechas" gid="31" x="1200" y="1350" width="47" height="55"/>
+  <object id="67" name="boneco_treino" gid="32" x="1330" y="1360" width="52" height="63"/>
+  <object id="68" name="suporte_armas" gid="33" x="1000" y="1520" width="72" height="52"/>
+  <object id="69" name="barril_flechas" gid="34" x="1100" y="1515" width="30" height="54"/>
+  <object id="70" name="fardos_palha" gid="35" x="1400" y="1530" width="73" height="52"/>
+ </objectgroup>
+ <objectgroup id="3" name="colisao" color="#ff3b3b" opacity="0.5">
+  <object id="71" x="0" y="0" width="3216" height="390"/>
+  <object id="72" x="0" y="0" width="65" height="1920"/>
+  <object id="73" x="3151" y="0" width="65" height="1920"/>
+  <object id="74" x="1468" y="1748" width="80" height="172"/>
+  <object id="75" x="1668" y="1748" width="80" height="172"/>
+  <object id="76" x="0" y="1741" width="1552" height="179"/>
+  <object id="77" x="1664" y="1741" width="1552" height="179"/>
+  <object id="78" x="140" y="477" width="1020" height="157"/>
+  <object id="79" x="1239" y="245" width="221" height="467"/>
+  <object id="80" x="1756" y="245" width="221" height="467"/>
+  <object id="81" x="1460" y="245" width="296" height="305"/>
+  <object id="82" x="2037" y="549" width="210" height="135"/>
+  <object id="83" x="2310" y="507" width="502" height="127"/>
+  <object id="84" x="2862" y="502" width="226" height="132"/>
+  <object id="85" x="200" y="1095" width="290" height="149"/>
+  <object id="86" x="180" y="1320" width="153" height="34"/>
+  <object id="87" x="360" y="1320" width="153" height="34"/>
+  <object id="88" x="558" y="1190" width="122" height="54"/>
+  <object id="89" x="1077" y="900" width="122" height="54"/>
+  <object id="90" x="2015" y="900" width="122" height="54"/>
+  <object id="91" x="1348" y="760" width="153" height="34"/>
+  <object id="92" x="1715" y="760" width="153" height="34"/>
+  <object id="93" x="2310" y="808" width="800" height="12"/>
+  <object id="94" x="2310" y="1168" width="320" height="12"/>
+  <object id="95" x="2710" y="1168" width="400" height="12"/>
+  <object id="96" x="2310" y="820" width="12" height="360"/>
+  <object id="97" x="3098" y="820" width="12" height="360"/>
+  <object id="98" x="2460" y="916" width="60" height="12"/>
+  <object id="99" x="2530" y="921" width="24" height="12"/>
+  <object id="100" x="2720" y="886" width="45" height="12"/>
+  <object id="101" x="2920" y="986" width="54" height="12"/>
+  <object id="102" x="2980" y="1106" width="45" height="12"/>
+  <object id="103" x="2500" y="1096" width="54" height="12"/>
+  <object id="104" x="1004" y="1336" width="33" height="12"/>
+  <object id="105" x="1104" y="1336" width="33" height="12"/>
+  <object id="106" x="1204" y="1336" width="39" height="12"/>
+  <object id="107" x="1334" y="1346" width="44" height="12"/>
+  <object id="108" x="1004" y="1506" width="64" height="12"/>
+  <object id="109" x="1104" y="1501" width="22" height="12"/>
+  <object id="110" x="1404" y="1516" width="65" height="12"/>
+ </objectgroup>
+ <objectgroup id="4" name="pontos" color="#3bd1ff">
+  <object id="111" name="jogador" x="1608" y="860">
+   <point/>
+  </object>
+  <object id="112" name="do_salao" x="1608" y="584">
+   <point/>
+  </object>
+  <object id="113" name="da_cidade" x="1608" y="1711">
+   <point/>
+  </object>
+ </objectgroup>
+ <objectgroup id="5" name="saidas" color="#3bff6b" opacity="0.5">
+  <object id="114" name="Salão do Trono" type="res://scenes/salao.tscn#do_patio" x="1568" y="548" width="80" height="12"/>
+  <object id="115" name="Cidade de Lyonesse" type="" x="1558" y="1761" width="100" height="14"/>
+  <object id="116" name="Quartel da Infantaria" type="" x="620" y="634" width="60" height="12"/>
+  <object id="117" name="Torre do Merlin" type="" x="2107" y="684" width="44" height="12"/>
+  <object id="118" name="Casa do Cavalariço" type="" x="2922" y="634" width="44" height="12"/>
+  <object id="119" name="Casa do Sir Bors" type="" x="323" y="1244" width="44" height="12"/>
+ </objectgroup>
+</map>
