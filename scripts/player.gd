@@ -171,7 +171,7 @@ func _read_aim_input() -> void:
 
 
 func _free_move(input: Vector2, moving: bool) -> void:
-	velocity = input * speed
+	velocity = input * speed * (2.5 if Input.is_key_pressed(KEY_SHIFT) else 1.0)  # Shift = correr
 	if moving:
 		facing = SpriteLoader.direction_from_vector(input)
 		_play("walk")

@@ -9,6 +9,8 @@ extends Node2D
 var ground := Node2D.new()  ## chão: fundo, tiles e sombras
 var entities := Node2D.new()  ## objetos e personagens, ordenados pela base (y)
 var points := {}
+var exits := []  ## camada "saidas": [{destino, cena, rect}]
+var groups := {}  ## camada -> [sprites], para ligar/desligar (ex.: "destruicao")
 var size := Vector2.ZERO
 
 var _tilesets := []  ## [{firstgid, columns, tw, th, texture | images{id: Texture2D}}]
@@ -81,6 +83,11 @@ func load_map(path: String) -> void:
 				layer_name = ""
 
 
+func set_group_visible(group: String, on: bool) -> void:
+	for s in groups.get(group, []):
+		s.visible = on
+
+
 func get_point(name: String, fallback := Vector2.ZERO) -> Vector2:
 	return points.get(name, fallback)
 
@@ -97,6 +104,9 @@ func _handle_object(group: String, o: Dictionary, walls: StaticBody2D) -> void:
 		walls.add_child(cs)
 	elif group == "pontos":
 		points[o.get("name", "")] = Vector2(x, y)
+	elif group == "saidas":
+		exits.append({"destino": o.get("name", ""), "cena": o.get("type", o.get("class", "")),
+				"rect": Rect2(x, y, float(o.get("width", 0)), float(o.get("height", 0)))})
 	elif o.has("gid"):
 		var tex := _object_texture(int(o["gid"]))
 		if tex:
@@ -108,10 +118,13 @@ func _handle_object(group: String, o: Dictionary, walls: StaticBody2D) -> void:
 			s.centered = false
 			s.offset = Vector2(0, -tex.get_height())  # Tiled: y do objeto é a base
 			s.position = Vector2(x, y)
-			if group == "sombras":
+			if group in ["sombras", "chao", "chao_obj"]:
 				ground.add_child(s)  # no chão, sob personagens e objetos
 			else:
 				entities.add_child(s)
+			if not groups.has(group):
+				groups[group] = []
+			groups[group].append(s)
 			_add_light(tex, Vector2(x, y))
 
 
