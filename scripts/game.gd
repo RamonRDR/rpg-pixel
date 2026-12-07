@@ -8,6 +8,54 @@ static var spawn := ""  ## ponto do mapa de destino onde o jogador aparece
 const FADE := 0.6
 
 
+## Cria as ações de controle se ainda não existirem (permite abrir um mapa direto).
+static func setup_input() -> void:
+	var keys := {
+		"move_up": [KEY_W, KEY_UP], "move_down": [KEY_S, KEY_DOWN],
+		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
+		"attack": [KEY_SPACE, KEY_J], "switch_character": [KEY_TAB], "restart": [KEY_R],
+		"potion_life": [KEY_Q], "potion_mana": [KEY_E], "run": [KEY_SHIFT],
+	}
+	## Controle (Xbox / PlayStation usam os mesmos índices no Godot):
+	## analógico esq./direcional = andar, X/Quadrado ou RT/R2 = atacar, L3 = correr,
+	## LB/L1 = poção de vida, RB/R1 = poção de mana, Back/Share = trocar personagem, Start = recomeçar.
+	var pad_buttons := {
+		"move_up": [JOY_BUTTON_DPAD_UP], "move_down": [JOY_BUTTON_DPAD_DOWN],
+		"move_left": [JOY_BUTTON_DPAD_LEFT], "move_right": [JOY_BUTTON_DPAD_RIGHT],
+		"attack": [JOY_BUTTON_X], "run": [JOY_BUTTON_LEFT_STICK],
+		"potion_life": [JOY_BUTTON_LEFT_SHOULDER], "potion_mana": [JOY_BUTTON_RIGHT_SHOULDER],
+		"switch_character": [JOY_BUTTON_BACK], "restart": [JOY_BUTTON_START],
+	}
+	var pad_axes := {
+		"move_up": [JOY_AXIS_LEFT_Y, -1.0], "move_down": [JOY_AXIS_LEFT_Y, 1.0],
+		"move_left": [JOY_AXIS_LEFT_X, -1.0], "move_right": [JOY_AXIS_LEFT_X, 1.0],
+		"attack": [JOY_AXIS_TRIGGER_RIGHT, 1.0],
+	}
+	for action in keys:
+		if InputMap.has_action(action):
+			continue
+		InputMap.add_action(action)
+		for key in keys[action]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = key
+			InputMap.action_add_event(action, ev)
+		for b in pad_buttons.get(action, []):
+			var jb := InputEventJoypadButton.new()
+			jb.button_index = b
+			InputMap.action_add_event(action, jb)
+		if pad_axes.has(action):
+			var ja := InputEventJoypadMotion.new()
+			ja.axis = pad_axes[action][0]
+			ja.axis_value = pad_axes[action][1]
+			InputMap.action_add_event(action, ja)
+			InputMap.action_set_deadzone(action, 0.25)
+	if not InputMap.has_action("attack_click"):
+		InputMap.add_action("attack_click")
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		InputMap.action_add_event("attack_click", click)
+
+
 ## Escurece a tela e troca de cena; "destino" = "res://cena.tscn#ponto".
 static func travel(destino: String) -> void:
 	var tree := Engine.get_main_loop() as SceneTree

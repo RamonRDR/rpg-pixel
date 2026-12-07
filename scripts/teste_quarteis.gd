@@ -3,13 +3,13 @@
 ## o tamanho com o personagem. Paredes colidem; dÃ¡ para andar na frente deles.
 
 const DIR := "res://maps/teste_quartel/"
-const SIZE := Vector2(1000, 560)
+const SIZE := Vector2(1500, 900)
 
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color.BLACK)
 	_setup_input()
-	var chao: Texture2D = load(DIR + "chao.png")
+	var chao: Texture2D = load(DIR + "chao_gpt.png")
 	var tw := chao.get_width()
 	var th := chao.get_height()
 	for x in range(0, int(SIZE.x), tw):
@@ -25,9 +25,9 @@ func _ready() -> void:
 	add_child(ents)
 	var walls := StaticBody2D.new()
 	add_child(walls)
-	var base_y := 400.0
+	var base_y := 780.0
 	var x := 40.0
-	for k in ["G6b", "TorreJ"]:
+	for k in ["CasaGPT", "Arquearia"]:
 		var tex: Texture2D = load(DIR + "quartel_%s.png" % k)
 		var sp := Sprite2D.new()
 		sp.texture = tex
@@ -65,7 +65,7 @@ func _ready() -> void:
 				ents.add_child(es)
 		x += tex.get_width() + 40
 	var player := Player.new()
-	player.position = Vector2(120, 460)
+	player.position = Vector2(120, 840)
 	ents.add_child(player)
 	for c in player.get_children():
 		if c is Camera2D:

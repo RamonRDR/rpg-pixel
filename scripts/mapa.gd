@@ -15,6 +15,7 @@ var _armed := false  ## só vigia as saídas depois que o jogador sai de todas e
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color.BLACK)
+	Game.setup_input()
 	add_child(map)
 	map.load_map(map_path)
 	map.set_group_visible("destruicao", not Game.patio_reconstruido)
@@ -29,6 +30,9 @@ func _ready() -> void:
 			c.limit_right = int(map.size.x)
 			c.limit_bottom = int(map.size.y)
 	add_child(dialogue)
+	var hud: Hud = load("res://scenes/hud.tscn").instantiate()
+	add_child(hud)
+	hud.bind(player)
 
 
 func _physics_process(_delta: float) -> void:

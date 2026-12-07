@@ -19,6 +19,26 @@ Na dúvida sobre uma ferramenta, abrir o link dela na tabela abaixo antes de gas
 - Porta precisa caber o personagem (~56 px de altura): porta de 70–85 px.
 - Ao abrir a cena de teste (`scenes/teste_quarteis.tscn`), mostrar só o que está em avaliação (lista em `scripts/teste_quarteis.gd`). Shift = correr.
 
+## Padrão oficial atual (documentos do Drive — prevalece sobre o que está abaixo)
+- Grade 32×32; personagens em quadros 64×64, altura desenhada ~56 px. Grade 48 e fundo magenta = LEGADO.
+- Cores: Paleta Mestra COL-MAP-003 (7 famílias × 5 tons, remapear por material). A paleta G6b abaixo é histórica.
+- Entrega: COL-MAP-002 §5.7 — PNG RGBA com alfa real, um PNG por objeto, ZIP para lotes, sem sombra/luz/chão embutidos.
+- Toda peça nova é conferida com o personagem de 64 px ao lado antes de aprovar, e depois dentro do jogo (não confiar no "pronto" da IA).
+
+## Personagens e animação — técnicas que funcionam (aprendidas em 07/12/2026)
+Decisão: jogo segue em pixel art. Equipamento visível = **personagem inteiro gerado de novo por set** (inicial/intermediário/final), não paperdoll.
+1. **Referência antes**: gerar o visual no ChatGPT (estilo do jogo, poucos itens) e usar como imagem de referência no PixelLab.
+2. **Limpar o prompt** que o ChatGPT escreve: tirar qualquer direção fixa ("facing south", "front view") e qualquer tamanho diferente do nosso. Direção fixa estraga as 8 rotações e faz a animação terminar virada.
+3. **Ordem**: personagem + 8 rotações → corrida/caminhada com esqueleto (barato) → ataques/habilidades no modo custom. Conferir cada rotação (pontos soltos, arma trocando de mão) antes de animar.
+4. **Escolher o melhor lado e espelhar** (o lado em que arma e escudo aparecem melhor; espelhar para o oposto).
+5. **Poucos quadros = golpe rápido** (ataque 3–6 quadros; mais quadros = mais lento/suave).
+6. **Ações simultâneas em duas etapas**: primeiro a pose (ex.: levantar escudo / erguer cajado), depois andar a partir dessa pose. Pedir as duas juntas faz o modelo delirar.
+7. **Reaproveitar quadros**: quadro "errado" pode virar início de habilidade; quadros da caminhada podem virar dash; quadro de ataque pode virar "andar segurando o arco".
+8. **Acabamento manual** (Aseprite/Python) para detalhes: ponta de espada, flecha, pixel solto.
+9. **Efeitos** (projéteis, magias): sprite no ChatGPT/PixelLab + partículas e luz do Godot por cima.
+10. **Custo**: personagem completo de qualidade ≈ 150 créditos. Planejar sets e inimigos pelo saldo do mês.
+11. **Quando acertar, documentar aqui** (prompt, parâmetros, custo) para a próxima sessão repetir sem reaprender.
+
 ## O que aprendemos lendo a documentação (por que errávamos)
 1. **Câmera/vista é controle FRACO** em todas as ferramentas ("weakly controls"). Texto "front view" não garante nada. O que garante perspectiva e forma é **init image** (rascunho). → /docs/options/camera, /docs/options/init-image
 2. **Cor em hex no texto do prompt NÃO força cor.** Para cor existe **Target palette / Force colors** (passar uma imagem cujas cores viram a paleta obrigatória). → /docs/options/color
