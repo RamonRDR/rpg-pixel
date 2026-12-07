@@ -30,6 +30,9 @@ func _ready() -> void:
 			c.limit_right = int(map.size.x)
 			c.limit_bottom = int(map.size.y)
 	add_child(dialogue)
+	var hud: Hud = load("res://scenes/hud.tscn").instantiate()
+	add_child(hud)
+	hud.bind(player)
 
 
 func _physics_process(_delta: float) -> void:

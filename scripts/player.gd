@@ -18,11 +18,17 @@ const QUICK_SHOT := 0.3  ## duração da pausa para atirar enquanto anda (s)
 
 signal health_changed(current: int, maximum: int)
 signal died
+signal mana_changed(current: int, maximum: int)
 
 var facing := "south"
 var attacking := false
 var life := 100
 var max_life := 100
+var mana := 100
+var max_mana := 100
+## Poções: Q = vida, E = mana. Recarga própria de cada uma (segundos restantes).
+const POTION := {"Q": {"heal": 30, "mana": 0, "cd": 8.0}, "E": {"heal": 0, "mana": 40, "cd": 8.0}}
+var potion_cd := {"Q": 0.0, "E": 0.0}
 var dead := false
 var target: Enemy = null  ## alvo travado (clique ou mira automática)
 var aim_point = null  ## ponto clicado no chão (Vector2) ou null
@@ -131,6 +137,12 @@ func _physics_process(delta: float) -> void:
 		_sprite.visible = int(_invulnerable * 20) % 2 == 0 or _invulnerable <= 0.0  # pisca
 	_cooldown -= delta
 	_since_last_shot += delta
+	for k in potion_cd:
+		potion_cd[k] = maxf(potion_cd[k] - delta, 0.0)
+	if Input.is_action_just_pressed("potion_life"):
+		use_potion("Q")
+	if Input.is_action_just_pressed("potion_mana"):
+		use_potion("E")
 	if Input.is_action_just_pressed("switch_character"):
 		next_character()
 	if target and (not is_instance_valid(target) or target.is_dead()):
@@ -171,7 +183,7 @@ func _read_aim_input() -> void:
 
 
 func _free_move(input: Vector2, moving: bool) -> void:
-	velocity = input * speed * (2.5 if Input.is_key_pressed(KEY_SHIFT) else 1.0)  # Shift = correr
+	velocity = input * speed * (2.5 if Input.is_action_pressed("run") else 1.0)  # Shift / L3 = correr
 	if moving:
 		facing = SpriteLoader.direction_from_vector(input)
 		_play("walk")
@@ -234,6 +246,31 @@ func _nearest_enemy_in_range() -> Enemy:
 			best_d = d
 			best = e
 	return best
+
+
+func use_potion(slot: String) -> void:
+	if potion_cd[slot] > 0.0:
+		return
+	var p: Dictionary = POTION[slot]
+	potion_cd[slot] = p["cd"]
+	if p["heal"] > 0:
+		life = mini(life + p["heal"], max_life)
+		Combat.damage_number(get_parent(), global_position, p["heal"], Color(0.4, 1, 0.45))
+		health_changed.emit(life, max_life)
+	if p["mana"] > 0:
+		mana = mini(mana + p["mana"], max_mana)
+		Combat.damage_number(get_parent(), global_position, p["mana"], Color(0.45, 0.65, 1))
+		mana_changed.emit(mana, max_mana)
+
+
+## Quanto falta da recarga de uma poção (1 = acabou de usar, 0 = pronta).
+func potion_fraction(slot: String) -> float:
+	return clampf(potion_cd[slot] / float(POTION[slot]["cd"]), 0.0, 1.0)
+
+
+## Quanto falta da recarga do ataque (1 = acabou de atacar, 0 = pronto); usado pela HUD.
+func cooldown_fraction() -> float:
+	return clampf(_cooldown / float(stats.get("interval", 1.0)), 0.0, 1.0)
 
 
 ## quick = tiro durante o movimento: sem "sacar" e com o gesto acelerado para

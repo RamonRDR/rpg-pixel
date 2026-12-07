@@ -22,7 +22,7 @@ var _state := "idle"  ## idle, chase, attack, dead
 var _cooldown := 0.0
 var _released := false
 var _knockback := Vector2.ZERO
-var _bar := ProgressBar.new()
+var _bar := TextureProgressBar.new()
 
 static var _all_stats := {}
 
@@ -58,17 +58,17 @@ func _ready() -> void:
 	add_child(shape)
 
 	# barrinha de vida acima da cabeça (aparece ao levar dano)
-	_bar.show_percentage = false
-	_bar.size = Vector2(24, 3)
-	_bar.position = Vector2(-12, -62)
+	_bar.texture_over = load("res://assets/ui/hud/vida_inimigo_moldura.png")
+	_bar.texture_progress = load("res://assets/ui/hud/vida_inimigo_preench.png")
+	_bar.texture_progress_offset = Vector2(1, 4)
+	# moldura da HUD encurtada por 9-slice (as pontas douradas ficam inteiras)
+	_bar.nine_patch_stretch = true
+	_bar.stretch_margin_left = 10
+	_bar.stretch_margin_right = 10
+	_bar.size = Vector2(40, 18)
+	_bar.position = Vector2(-20, -72)
 	_bar.max_value = life
 	_bar.value = life
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0, 0, 0, 0.7)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color(0.8, 0.15, 0.12)
-	_bar.add_theme_stylebox_override("background", bg)
-	_bar.add_theme_stylebox_override("fill", fill)
 	_bar.visible = false
 	add_child(_bar)
 	_play("idle", true)
