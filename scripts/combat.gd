@@ -5,9 +5,9 @@ const BODY_HEIGHT := 26.0  ## centro do corpo acima dos pés, para acertos e nú
 
 
 ## Número de dano que sobe e some.
-static func damage_number(parent: Node, pos: Vector2, amount: int, color := Color(1, 0.9, 0.3)) -> void:
+static func damage_number(parent: Node, pos: Vector2, amount: int, color := Color(1, 0.9, 0.3), fmt := "%d") -> void:
 	var l := Label.new()
-	l.text = str(amount)
+	l.text = fmt % amount
 	l.add_theme_font_size_override("font_size", 10)
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_constant_override("outline_size", 3)

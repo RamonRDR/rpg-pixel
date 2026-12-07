@@ -4,6 +4,17 @@ class_name Game
 static var prologo_feito := false
 static var patio_reconstruido := false  ## depois que a vila é reconstruída, a destruição some
 static var spawn := ""  ## ponto do mapa de destino onde o jogador aparece
+## Progressão do herói (GDD, Progressão): dura entre mapas; ainda sem salvamento em disco.
+static var level := 1
+static var xp := 0
+const MAX_LEVEL := 30
+const LIFE_GROWTH := 1.17  ## vida = base × 1,17^(nível − 1)
+const DAMAGE_GROWTH := 1.12  ## provisório, igual para todas as classes
+
+
+## XP para passar do nível n ao n + 1: 10 × n^1,5 (nível 1→2 = 10; 10→11 = 316).
+static func xp_to_next(n: int) -> int:
+	return int(round(10.0 * pow(n, 1.5)))
 
 const FADE := 0.6
 
@@ -14,22 +25,22 @@ static func setup_input() -> void:
 		"move_up": [KEY_W, KEY_UP], "move_down": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"attack": [KEY_SPACE, KEY_J], "switch_character": [KEY_TAB], "restart": [KEY_R],
-		"potion_life": [KEY_Q], "potion_mana": [KEY_E], "run": [KEY_SHIFT],
+		"potion_life": [KEY_Q], "potion_mana": [KEY_E], "run": [KEY_SHIFT], "skill": [KEY_K],
 	}
 	## Controle (Xbox / PlayStation usam os mesmos índices no Godot):
-	## analógico esq./direcional = andar, X/Quadrado ou RT/R2 = atacar, L3 = correr,
+	## analógico esq./direcional = andar, X/Quadrado ou RT/R2 = atacar, Y/Triângulo ou LT/L2 = habilidade, L3 = correr,
 	## LB/L1 = poção de vida, RB/R1 = poção de mana, Back/Share = trocar personagem, Start = recomeçar.
 	var pad_buttons := {
 		"move_up": [JOY_BUTTON_DPAD_UP], "move_down": [JOY_BUTTON_DPAD_DOWN],
 		"move_left": [JOY_BUTTON_DPAD_LEFT], "move_right": [JOY_BUTTON_DPAD_RIGHT],
-		"attack": [JOY_BUTTON_X], "run": [JOY_BUTTON_LEFT_STICK],
+		"attack": [JOY_BUTTON_X], "skill": [JOY_BUTTON_Y], "run": [JOY_BUTTON_LEFT_STICK],
 		"potion_life": [JOY_BUTTON_LEFT_SHOULDER], "potion_mana": [JOY_BUTTON_RIGHT_SHOULDER],
 		"switch_character": [JOY_BUTTON_BACK], "restart": [JOY_BUTTON_START],
 	}
 	var pad_axes := {
 		"move_up": [JOY_AXIS_LEFT_Y, -1.0], "move_down": [JOY_AXIS_LEFT_Y, 1.0],
 		"move_left": [JOY_AXIS_LEFT_X, -1.0], "move_right": [JOY_AXIS_LEFT_X, 1.0],
-		"attack": [JOY_AXIS_TRIGGER_RIGHT, 1.0],
+		"attack": [JOY_AXIS_TRIGGER_RIGHT, 1.0], "skill": [JOY_AXIS_TRIGGER_LEFT, 1.0],
 	}
 	for action in keys:
 		if InputMap.has_action(action):
@@ -54,6 +65,9 @@ static func setup_input() -> void:
 		var click := InputEventMouseButton.new()
 		click.button_index = MOUSE_BUTTON_LEFT
 		InputMap.action_add_event("attack_click", click)
+	var right := InputEventMouseButton.new()
+	right.button_index = MOUSE_BUTTON_RIGHT
+	InputMap.action_add_event("skill", right)
 
 
 ## Escurece a tela e troca de cena; "destino" = "res://cena.tscn#ponto".

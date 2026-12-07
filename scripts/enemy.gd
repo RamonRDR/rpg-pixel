@@ -185,6 +185,8 @@ func _die() -> void:
 	collision_mask = 0
 	velocity = Vector2.ZERO
 	remove_from_group("enemies")
+	if target and is_instance_valid(target) and target.has_method("gain_xp"):
+		target.gain_xp(int(stats.get("xp", 0)), global_position)
 	_play("death", true)
 	died.emit(self)
 

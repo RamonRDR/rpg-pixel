@@ -18,16 +18,28 @@ const QUICK_SHOT := 0.3  ## duração da pausa para atirar enquanto anda (s)
 
 signal health_changed(current: int, maximum: int)
 signal died
-signal mana_changed(current: int, maximum: int)
+signal resource_changed(current: int, maximum: int, kind: String)
+signal xp_changed(xp: int, next: int, level: int)
 
 var facing := "south"
 var attacking := false
 var life := 100
 var max_life := 100
-var mana := 100
-var max_mana := 100
-## Poções: Q = vida, E = mana. Recarga própria de cada uma (segundos restantes).
-const POTION := {"Q": {"heal": 30, "mana": 0, "cd": 8.0}, "E": {"heal": 0, "mana": 40, "cd": 8.0}}
+## Recurso da classe (GDD): raiva (guerreiro), mana (mago), energia (arqueiro).
+var resource := 0.0
+var max_resource := 100
+var resource_kind := "mana"
+var _res_cfg := {}
+var _combat_timer := 0.0
+## Habilidade do botão direito (classes.json "skill"): giro, explosão ou disparo triplo.
+var skill := {}
+var _skill_cd := 0.0
+var _charging := false
+var _charge := 0.0
+var _spinning := false
+var _pending := {}  ## habilidade a soltar no quadro do golpe: {"kind", "mult"}  ## segundos desde a última troca de golpes (raiva só esvazia fora de combate)
+## Poções: Q = vida, E = recurso da classe. Recarga própria de cada uma (segundos restantes).
+const POTION := {"Q": {"heal": 30, "resource": 0, "cd": 8.0}, "E": {"heal": 0, "resource": 40, "cd": 8.0}}
 var potion_cd := {"Q": 0.0, "E": 0.0}
 var dead := false
 var target: Enemy = null  ## alvo travado (clique ou mira automática)
@@ -84,9 +96,17 @@ func _apply_character() -> void:
 	_sprite.sprite_frames = c["frames"]
 	_offsets = c["offsets"]
 	stats = _class_of(path.get_file())
-	max_life = int(stats.get("life", 100))
+	max_life = int(round(float(stats.get("life", 100)) * pow(Game.LIFE_GROWTH, Game.level - 1)))
 	life = max_life
 	health_changed.emit(life, max_life)
+	_res_cfg = stats.get("resource", {"type": "mana", "max": 100, "start": 100, "regen": 0})
+	resource_kind = _res_cfg["type"]
+	max_resource = int(_res_cfg["max"])
+	resource = float(_res_cfg["start"])
+	_emit_resource()
+	skill = stats.get("skill", {})
+	_skill_cd = 0.0
+	_charging = false
 	_since_last_shot = 99.0
 	_play("idle", true)
 
@@ -108,6 +128,7 @@ func take_damage(amount: int, from_dir: Vector2) -> void:
 	if dead or _invulnerable > 0.0:
 		return
 	life = maxi(life - amount, 0)
+	gain_resource(_res_cfg.get("on_hurt", 0))
 	_invulnerable = 0.8  # documento: 0,8 s invulnerável após levar dano
 	_knockback = from_dir.normalized() * 140.0
 	Combat.flash(_sprite)
@@ -119,6 +140,8 @@ func take_damage(amount: int, from_dir: Vector2) -> void:
 
 func _die() -> void:
 	dead = true
+	Game.xp = 0  # GDD: ao morrer perde a XP acumulada do nível atual (não perde nível)
+	xp_changed.emit(Game.xp, Game.xp_to_next(Game.level), Game.level)
 	attacking = false
 	velocity = Vector2.ZERO
 	_play("idle", true)
@@ -137,8 +160,17 @@ func _physics_process(delta: float) -> void:
 		_sprite.visible = int(_invulnerable * 20) % 2 == 0 or _invulnerable <= 0.0  # pisca
 	_cooldown -= delta
 	_since_last_shot += delta
+	_combat_timer += delta
+	var regen: float = _res_cfg.get("regen", 0)
+	if regen > 0 or (regen < 0 and _combat_timer > _res_cfg.get("idle_delay", 4)):
+		var before := int(resource)
+		resource = clampf(resource + regen * delta, 0.0, max_resource)
+		if int(resource) != before:
+			_emit_resource()
 	for k in potion_cd:
 		potion_cd[k] = maxf(potion_cd[k] - delta, 0.0)
+	_skill_cd = maxf(_skill_cd - delta, 0.0)
+	_read_skill_input(delta)
 	if Input.is_action_just_pressed("potion_life"):
 		use_potion("Q")
 	if Input.is_action_just_pressed("potion_mana"):
@@ -248,6 +280,98 @@ func _nearest_enemy_in_range() -> Enemy:
 	return best
 
 
+## Dano do ataque básico no nível atual.
+func damage() -> int:
+	return int(round(float(stats.get("damage", 0)) * pow(Game.DAMAGE_GROWTH, Game.level - 1)))
+
+
+## XP de um inimigo derrotado; sobe de nível quantas vezes couber (vida enche, atributos crescem).
+func gain_xp(amount: int, from_pos: Vector2) -> void:
+	if amount <= 0 or Game.level >= Game.MAX_LEVEL:
+		return
+	Combat.damage_number(get_parent(), from_pos + Vector2(0, -16), amount, Color(0.55, 1, 0.55), "+%d XP")
+	Game.xp += amount
+	var leveled := false
+	while Game.level < Game.MAX_LEVEL and Game.xp >= Game.xp_to_next(Game.level):
+		Game.xp -= Game.xp_to_next(Game.level)
+		Game.level += 1
+		leveled = true
+	if leveled:
+		max_life = int(round(float(stats.get("life", 100)) * pow(Game.LIFE_GROWTH, Game.level - 1)))
+		life = max_life
+		health_changed.emit(life, max_life)
+		_level_up_text()
+	xp_changed.emit(Game.xp, Game.xp_to_next(Game.level), Game.level)
+
+
+func _level_up_text() -> void:
+	var l := Label.new()
+	l.text = "Nível %d!" % Game.level
+	l.add_theme_font_override("font", load("res://assets/fonts/PixelOperator-Bold.ttf"))
+	l.add_theme_font_size_override("font_size", 16)
+	l.add_theme_constant_override("outline_size", 4)
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.add_theme_color_override("font_color", Color(1, 0.85, 0.3))
+	l.position = Vector2(-24, -86)
+	l.z_index = 20
+	add_child(l)
+	var tw := create_tween()
+	tw.tween_property(l, "position:y", -110.0, 1.4)
+	tw.parallel().tween_property(l, "modulate:a", 0.0, 1.4).set_delay(0.6)
+	tw.tween_callback(l.queue_free)
+
+
+func can_use_skill() -> bool:
+	return not skill.is_empty() and _skill_cd <= 0.0 and resource >= float(skill.get("cost", 0))
+
+
+## Recarga da habilidade para a HUD (1 = acabou de usar; 1 também se faltar recurso).
+func skill_fraction() -> float:
+	if skill.is_empty():
+		return 1.0
+	if _skill_cd > 0.0:
+		return clampf(_skill_cd / float(skill.get("cooldown", 1.0)), 0.0, 1.0)
+	return 0.0 if resource >= float(skill.get("cost", 0)) else 1.0
+
+
+## Botão direito: guerreiro e arqueiro soltam na hora; o mago carrega enquanto segura.
+func _read_skill_input(delta: float) -> void:
+	if _charging:
+		_charge = minf(_charge + delta, float(skill.get("charge", 1.0)))
+		_sprite.modulate = Color.WHITE.lerp(Color(0.6, 0.8, 1.6), _charge / float(skill.get("charge", 1.0)))
+		if not Input.is_action_pressed("skill"):
+			_charging = false
+			_sprite.modulate = Color.WHITE
+			var t := _charge / float(skill.get("charge", 1.0))
+			_cast_skill(lerpf(float(skill["mult"]), float(skill.get("mult_max", skill["mult"])), t))
+		return
+	if not Input.is_action_just_pressed("skill") or attacking or not can_use_skill():
+		return
+	var m := get_global_mouse_position()
+	aim_point = m if Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) else null
+	if skill.has("charge"):
+		_charging = true
+		_charge = 0.0
+	else:
+		_cast_skill(float(skill["mult"]))
+
+
+func _cast_skill(mult: float) -> void:
+	if not can_use_skill():
+		return
+	resource -= float(skill.get("cost", 0))
+	_emit_resource()
+	_skill_cd = float(skill.get("cooldown", 1.0))
+	_pending = {"kind": skill["kind"], "mult": mult}
+	if aim_point != null:
+		facing = SpriteLoader.direction_from_vector(aim_point - global_position)
+	elif target and is_instance_valid(target):
+		facing = SpriteLoader.direction_from_vector(target.global_position - global_position)
+	attacking = true
+	_released = false
+	_play(stats.get("attack", "attack"), true)  # habilidade sem "sacar": puxa e solta direto
+
+
 func use_potion(slot: String) -> void:
 	if potion_cd[slot] > 0.0:
 		return
@@ -255,12 +379,25 @@ func use_potion(slot: String) -> void:
 	potion_cd[slot] = p["cd"]
 	if p["heal"] > 0:
 		life = mini(life + p["heal"], max_life)
-		Combat.damage_number(get_parent(), global_position, p["heal"], Color(0.4, 1, 0.45))
+		Combat.damage_number(get_parent(), global_position, p["heal"], Color(0.4, 1, 0.45), "+%d")
 		health_changed.emit(life, max_life)
-	if p["mana"] > 0:
-		mana = mini(mana + p["mana"], max_mana)
-		Combat.damage_number(get_parent(), global_position, p["mana"], Color(0.45, 0.65, 1))
-		mana_changed.emit(mana, max_mana)
+	if p["resource"] > 0:
+		resource = minf(resource + p["resource"], max_resource)
+		Combat.damage_number(get_parent(), global_position, p["resource"], Color(0.45, 0.65, 1), "+%d")
+		_emit_resource()
+
+
+## Ganho de recurso em combate (raiva ao causar/receber dano). Zera o tempo fora de combate.
+func gain_resource(amount: float) -> void:
+	_combat_timer = 0.0
+	if amount == 0:
+		return
+	resource = clampf(resource + amount, 0.0, max_resource)
+	_emit_resource()
+
+
+func _emit_resource() -> void:
+	resource_changed.emit(int(resource), max_resource, resource_kind)
 
 
 ## Quanto falta da recarga de uma poção (1 = acabou de usar, 0 = pronta).
@@ -292,6 +429,8 @@ func _start_attack(quick := false) -> void:
 
 
 func _on_animation_finished() -> void:
+	if _spinning:
+		return
 	if stats.has("draw") and _anim == stats["draw"]:
 		_play(stats["attack"], true)  # sacou: agora puxa e solta
 		return
@@ -324,15 +463,70 @@ func _release() -> void:
 	var hand := global_position + Vector2(0, -HAND_HEIGHT)
 	var dir := _aim_direction(hand)
 	var world := get_parent()
+	if not _pending.is_empty():
+		var pend := _pending
+		_pending = {}
+		_release_skill(pend, hand, dir, world)
+		aim_point = null
+		return
 	if stats.has("trail"):
 		Effects.spawn(world, stats["trail"], hand + dir * 18.0, dir.angle())
 		_melee_hit(dir)
 	if stats.has("projectile"):
 		var p := Projectile.create(stats["projectile"], dir, stats.get("projectile_speed", 300.0),
-			stats.get("range", 150.0), int(stats.get("damage", 0)), stats.get("impact", ""), "player")
+			stats.get("range", 150.0), damage(), stats.get("impact", ""), "player")
 		p.global_position = hand + dir * 14.0
 		world.add_child(p)
 	aim_point = null
+
+
+func _release_skill(pend: Dictionary, hand: Vector2, dir: Vector2, world: Node) -> void:
+	var dmg := int(round(damage() * float(pend["mult"])))
+	match pend["kind"]:
+		"spin":
+			_spin(dmg, world)
+		"blast":
+			var p := Projectile.create(stats["projectile"], dir, stats.get("projectile_speed", 300.0),
+				stats.get("range", 150.0), dmg, stats.get("impact", ""), "player")
+			p.area = float(skill.get("radius", 40))
+			p.scale = Vector2.ONE * 2.0
+			p.global_position = hand + dir * 14.0
+			world.add_child(p)
+		"triple":
+			var spread := deg_to_rad(float(skill.get("spread", 15)))
+			for a in [-spread, 0.0, spread]:
+				var d := dir.rotated(a)
+				var p := Projectile.create(stats["projectile"], d, stats.get("projectile_speed", 300.0),
+					stats.get("range", 150.0), dmg, stats.get("impact", ""), "player")
+				p.global_position = hand + d * 14.0
+				world.add_child(p)
+
+
+## Giro improvisado: o personagem vira pelas 8 direções com o rastro do machado em volta
+## e acerta todos os inimigos dentro do raio.
+func _spin(dmg: int, world: Node) -> void:
+	attacking = true
+	_spinning = true
+	var dirs := ["south", "south-west", "west", "north-west", "north", "north-east", "east", "south-east"]
+	var start := dirs.find(facing)
+	var hand := Vector2(0, -HAND_HEIGHT)
+	for i in 8:
+		var f: String = dirs[(start + i) % 8]
+		facing = f
+		_play("idle", true)
+		var v := SpriteLoader.vector_from_direction(f)
+		Effects.spawn(world, stats.get("trail", "rastro_machado"), global_position + hand + v * 22.0, v.angle())
+		await get_tree().create_timer(0.045).timeout
+	facing = dirs[start]
+	var radius := float(skill.get("radius", 56))
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var to: Vector2 = e.global_position - global_position
+		if not e.is_dead() and to.length() <= radius:
+			e.take_damage(dmg, to.normalized())
+			gain_resource(_res_cfg.get("on_hit", 0))
+	_spinning = false
+	attacking = false
+	_play("idle", true)
 
 
 ## Golpe corpo a corpo: acerta inimigos dentro do alcance e à frente (arco de ~120°).
@@ -341,7 +535,8 @@ func _melee_hit(dir: Vector2) -> void:
 	for e in get_tree().get_nodes_in_group("enemies"):
 		var to: Vector2 = e.global_position - global_position
 		if to.length() <= reach and (to.length() < 6.0 or dir.angle_to(to) > -1.05 and dir.angle_to(to) < 1.05):
-			e.take_damage(int(stats.get("damage", 0)), to.normalized())
+			e.take_damage(damage(), to.normalized())
+			gain_resource(_res_cfg.get("on_hit", 0))
 
 
 func _play(anim: String, restart := false) -> void:
