@@ -160,7 +160,7 @@ static func travel(destino: String) -> void:
 ## Ações configuráveis das telas do personagem (padrão V e C). Criadas aqui para
 ## não depender do project.godot; o menu de configurações pode trocar a tecla.
 static func garantir_teclas() -> void:
-	for par in [["abrir_atributos", KEY_V], ["abrir_habilidades", KEY_C], ["abrir_mochila", KEY_I]]:
+	for par in [["abrir_atributos", KEY_V], ["abrir_habilidades", KEY_C], ["abrir_mochila", KEY_I], ["abrir_mapa", KEY_M]]:
 		if InputMap.has_action(par[0]):
 			continue
 		InputMap.add_action(par[0])
@@ -183,6 +183,7 @@ static func tecla(acao: String) -> String:
 const MOCHILA_ESPACOS := 24
 static var mochila: Array = []
 static var moedas := 0
+static var explorado := {}  ## mapa (.tmx) -> Image da névoa (transparente = já explorado)
 static var tem_mochila := false  ## ganha de Sir Bors ao vencer a batalha do pátio; só então há loot
 static var abas_liberadas := 1  ## a mochila tem 5 abas de 24 espaços; só a 1ª vem liberada
 static var _itens := {}

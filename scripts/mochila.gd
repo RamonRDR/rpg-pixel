@@ -55,8 +55,19 @@ func _ready() -> void:
 		ba.pressed.connect(_aba.bind(k))
 	_texto("1", Rect2(ABAS_X[0] - 26, ABA_Y - 10, 52, 20), COR_TITULO)
 	# fechar (X desenhado na arte)
-	var x := _botao(Rect2(460, 29, 28, 28))
-	x.pressed.connect(fechar)
+	var x_ap := TextureRect.new()
+	x_ap.texture = load("res://assets/ui/mochila/x_apertado.png")
+	x_ap.position = Vector2(457, 25)
+	x_ap.visible = false
+	x_ap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fundo.add_child(x_ap)
+	var x := _botao(Rect2(459, 27, 30, 30))
+	x.button_down.connect(func(): x_ap.visible = true)
+	x.button_up.connect(func(): x_ap.visible = false)
+	x.pressed.connect(func():
+		x_ap.visible = true
+		await get_tree().create_timer(0.12, true).timeout
+		fechar())
 	# espaços da grade
 	_moldura_sel = Panel.new()
 	var estilo := StyleBoxFlat.new()

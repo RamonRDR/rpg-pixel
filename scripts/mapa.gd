@@ -40,6 +40,9 @@ func _ready() -> void:
 	var hud: Hud = load("res://scenes/hud.tscn").instantiate()
 	add_child(hud)
 	hud.bind(player)
+	var mini := Minimapa.new()
+	mini.mapa = self
+	add_child(mini)
 	if batalha_prologo and Game.prologo_feito and not Game.dica_controles_vista:
 		Game.dica_controles_vista = true
 		hud.show_hint("WASD para andar   ·   botão esquerdo do mouse para atacar")

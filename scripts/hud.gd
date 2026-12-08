@@ -82,7 +82,7 @@ var _moedas_ic: TextureRect
 func _criar_moedas() -> void:
 	_moedas_ic = TextureRect.new()
 	_moedas_ic.texture = load("res://assets/ui/mochila/moedas_hud.png")
-	_moedas_ic.position = Vector2(574, 8)
+	_moedas_ic.position = Vector2(560, 116)
 	add_child(_moedas_ic)
 	_moedas_lbl = Label.new()
 	_moedas_lbl.add_theme_font_override("font", load("res://assets/fonts/PixelOperator-Bold.ttf"))
@@ -90,7 +90,7 @@ func _criar_moedas() -> void:
 	_moedas_lbl.add_theme_color_override("font_color", Color("ffe08a"))
 	_moedas_lbl.add_theme_constant_override("outline_size", 2)
 	_moedas_lbl.add_theme_color_override("font_outline_color", Color.BLACK)
-	_moedas_lbl.position = Vector2(588, 2)
+	_moedas_lbl.position = Vector2(575, 110)
 	_moedas_lbl.size = Vector2(48, 18)
 	add_child(_moedas_lbl)
 
