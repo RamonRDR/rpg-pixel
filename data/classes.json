@@ -6,7 +6,7 @@
   "attack": "attack", "release_frame": 4,
   "trail": "rastro_machado",
   "resource": {"type": "raiva", "max": 100, "start": 0, "regen": -4, "on_hit": 12, "on_hurt": 6, "idle_delay": 4},
-  "skill": {"name": "Giro de machado", "kind": "spin", "mult": 1.5, "cost": 30, "cooldown": 4.0, "radius": 56}
+  "skill": {"name": "Giro de machado", "desc": "Gira com o machado e acerta todos os inimigos à sua volta.", "kind": "spin", "mult": 1.5, "cost": 30, "cooldown": 4.0, "radius": 56}
  },
  "mago": {
   "characters": ["mago", "maga"],
@@ -14,7 +14,7 @@
   "attack": "attack", "release_frame": 4,
   "projectile": "magia_orbe", "projectile_speed": 220, "impact": "magia_impacto",
   "resource": {"type": "mana", "max": 100, "start": 100, "regen": 5},
-  "skill": {"name": "Explosão arcana", "kind": "blast", "mult": 1.3, "mult_max": 2.6, "charge": 1.5, "cost": 25, "cooldown": 3.0, "radius": 40}
+  "skill": {"name": "Explosão arcana", "desc": "Segure o botão para carregar e solte uma explosão que atinge todos na área. Quanto mais carregar, mais dano.", "kind": "blast", "mult": 1.3, "mult_max": 2.6, "charge": 1.5, "cost": 25, "cooldown": 3.0, "radius": 40}
  },
  "arqueiro": {
   "characters": ["arqueiro", "arqueira"],
@@ -22,6 +22,6 @@
   "attack": "atirar", "release_frame": 6,
   "projectile": "flecha", "projectile_speed": 320,
   "resource": {"type": "energia", "max": 100, "start": 100, "regen": 15},
-  "skill": {"name": "Disparo triplo", "kind": "triple", "mult": 1.3, "cost": 20, "cooldown": 3.0, "spread": 15}
+  "skill": {"name": "Disparo triplo", "desc": "Dispara três flechas em leque de uma só vez.", "kind": "triple", "mult": 1.3, "cost": 20, "cooldown": 3.0, "spread": 15}
  }
 }

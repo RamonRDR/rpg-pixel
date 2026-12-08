@@ -110,6 +110,7 @@ func bind(p: Player) -> void:
 	p.health_changed.connect(set_health)
 	p.resource_changed.connect(set_resource)
 	p.xp_changed.connect(_on_xp)
+	p.leveled_up.connect(_on_level_up)
 	_on_xp(Game.xp, Game.xp_to_next(Game.level), Game.level)
 	set_health(p.life, p.max_life)
 	set_resource(p.resource, p.max_resource, p.resource_kind)
@@ -120,7 +121,7 @@ func _process(_delta: float) -> void:
 		_update_skill_icons()
 		_update_potion_icons()
 		set_cooldown("mouse_esq", _player.cooldown_fraction())
-		set_cooldown("mouse_dir", _player.skill_fraction())
+		set_cooldown("mouse_dir", _player.skill_fraction() if Game.skill_unlocked else 0.0)
 		set_cooldown("Q", _player.potion_fraction("Q"))
 		set_cooldown("E", _player.potion_fraction("E"))
 
@@ -159,15 +160,54 @@ var _icon_class := ""
 
 func _update_skill_icons() -> void:
 	var cls: String = SKILL_ICONS.get(_player.skill.get("kind", ""), "")
-	if cls == _icon_class:
+	var key := cls + ("+" if Game.skill_unlocked else "")
+	if key == _icon_class:
 		return
-	_icon_class = cls
+	_icon_class = key
 	if cls == "":
 		set_icon("mouse_esq", null)
 		set_icon("mouse_dir", null)
 		return
 	set_icon("mouse_esq", load(DIR + "skills/%s_ataque.png" % cls))
-	set_icon("mouse_dir", load(DIR + "skills/%s_skill.png" % cls))
+	set_icon("mouse_dir", load(DIR + "skills/%s_skill.png" % cls) if Game.skill_unlocked else null)
+
+
+## Nível 2: pausa e apresenta a habilidade do botão direito; o ícone só entra na HUD após o OK.
+func _on_level_up(level: int) -> void:
+	if Game.skill_unlocked or level < Game.SKILL_LEVEL or _player.skill.is_empty():
+		return
+	var sk: Dictionary = _player.skill
+	var dano := int(round(_player.damage() * float(sk["mult"])))
+	var txt_dano := "%d por inimigo" % dano
+	if sk.has("mult_max"):
+		txt_dano = "%d a %d por inimigo (carregando)" % [dano, int(round(_player.damage() * float(sk["mult_max"])))]
+	if sk.get("kind") == "triple":
+		txt_dano = "%d por flecha" % dano
+	var texto := "Nível %d! Nova habilidade no botão direito do mouse.\n%s\nCusto: %d de %s   ·   Dano: %s   ·   Recarga: %s s" % [
+			level, sk.get("desc", ""), int(sk.get("cost", 0)), _player.resource_kind, txt_dano, str(sk.get("cooldown", 0))]
+	var cls: String = SKILL_ICONS.get(sk.get("kind", ""), "")
+	var j := JanelaAviso.mostrar(self, sk["name"], texto, load(DIR + "skills/%s_skill.png" % cls) if cls != "" else null)
+	await j.fechada
+	Game.skill_unlocked = true
+
+
+## Dica temporária no alto da tela (ex.: controles ao começar a jogar).
+func show_hint(text: String, secs := 6.0) -> void:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_override("font", load("res://assets/fonts/PixelOperator-Bold.ttf"))
+	l.add_theme_font_size_override("font_size", 16)
+	l.add_theme_constant_override("outline_size", 4)
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.add_theme_color_override("font_color", Color(1, 0.95, 0.75))
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size = Vector2(640, 40)
+	l.position = Vector2(0, 60)
+	add_child(l)
+	var t := create_tween()
+	t.tween_interval(secs)
+	t.tween_property(l, "modulate:a", 0.0, 0.8)
+	t.tween_callback(l.queue_free)
 
 
 ## Ícone de cada poção conforme o tamanho equipado (média = arte original).
