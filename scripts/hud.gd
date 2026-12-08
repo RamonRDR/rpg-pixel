@@ -74,12 +74,36 @@ var _labels := {}  ## slot -> Label
 const PAD_NAMES := {"Q": "LB", "E": "RB"}  ## atalhos 1-4 ainda sem botão no controle
 
 
+var _moedas_lbl: Label
+var _moedas_ic: TextureRect
+
+
+## Contador de moedas no canto superior direito (aparece depois de ganhar a mochila).
+func _criar_moedas() -> void:
+	_moedas_ic = TextureRect.new()
+	_moedas_ic.texture = load("res://assets/ui/mochila/moedas_hud.png")
+	_moedas_ic.position = Vector2(574, 8)
+	add_child(_moedas_ic)
+	_moedas_lbl = Label.new()
+	_moedas_lbl.add_theme_font_override("font", load("res://assets/fonts/PixelOperator-Bold.ttf"))
+	_moedas_lbl.add_theme_font_size_override("font_size", 16)
+	_moedas_lbl.add_theme_color_override("font_color", Color("ffe08a"))
+	_moedas_lbl.add_theme_constant_override("outline_size", 2)
+	_moedas_lbl.add_theme_color_override("font_outline_color", Color.BLACK)
+	_moedas_lbl.position = Vector2(588, 2)
+	_moedas_lbl.size = Vector2(48, 18)
+	add_child(_moedas_lbl)
+
+
 func _ready() -> void:
+	_criar_moedas()
 	Game.garantir_teclas()
 	if "--mochila" in OS.get_cmdline_user_args() and Game.mochila.is_empty():  # teste: mochila com itens
 		for id in ["pocao_vida_pequena", "pocao_vida_media", "pocao_vida_grande", "pocao_mana_pequena", "pocao_mana_media", "pocao_mana_grande"]:
 			Game.guardar(id, randi_range(1, 4))
 		Game.moedas = 37
+	if "--mochila" in OS.get_cmdline_user_args():
+		Game.tem_mochila = true
 	if "--cards" in OS.get_cmdline_user_args():  # teste: mostra os dois cards de aviso
 		(func():
 			await get_tree().create_timer(1.0).timeout
@@ -179,6 +203,9 @@ func _animar_liquidos(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	_moedas_ic.visible = Game.tem_mochila
+	_moedas_lbl.visible = Game.tem_mochila
+	_moedas_lbl.text = str(Game.moedas)
 	_animar_liquidos(delta)
 	if _player and is_instance_valid(_player):
 		_update_skill_icons()
@@ -257,7 +284,7 @@ func _on_level_up(level: int) -> void:
 
 ## Teclas C (habilidades) e V (atributos): telas do personagem, com a ficha no meio.
 func _unhandled_input(e: InputEvent) -> void:
-	if e.is_action_pressed("abrir_mochila") and _player and not get_tree().paused:
+	if e.is_action_pressed("abrir_mochila") and Game.tem_mochila and _player and not get_tree().paused:
 		get_viewport().set_input_as_handled()
 		Mochila.alternar(self)
 		return

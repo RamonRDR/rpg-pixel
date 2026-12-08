@@ -212,6 +212,9 @@ func _physics_process(delta: float) -> void:
 func _read_aim_input() -> void:
 	if Input.is_action_just_pressed("attack_click"):
 		var m := get_global_mouse_position()
+		for l in get_tree().get_nodes_in_group("loot"):
+			if l.perto_do_mouse(m) and l.coletar(self):
+				return
 		var e := _enemy_at(m)
 		if e:
 			target = e

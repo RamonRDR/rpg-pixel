@@ -183,6 +183,7 @@ static func tecla(acao: String) -> String:
 const MOCHILA_ESPACOS := 24
 static var mochila: Array = []
 static var moedas := 0
+static var tem_mochila := false  ## ganha de Sir Bors ao vencer a batalha do pátio; só então há loot
 static var abas_liberadas := 1  ## a mochila tem 5 abas de 24 espaços; só a 1ª vem liberada
 static var _itens := {}
 
