@@ -160,7 +160,7 @@ static func travel(destino: String) -> void:
 ## Ações configuráveis das telas do personagem (padrão V e C). Criadas aqui para
 ## não depender do project.godot; o menu de configurações pode trocar a tecla.
 static func garantir_teclas() -> void:
-	for par in [["abrir_atributos", KEY_V], ["abrir_habilidades", KEY_C]]:
+	for par in [["abrir_atributos", KEY_V], ["abrir_habilidades", KEY_C], ["abrir_mochila", KEY_I]]:
 		if InputMap.has_action(par[0]):
 			continue
 		InputMap.add_action(par[0])
@@ -177,3 +177,42 @@ static func tecla(acao: String) -> String:
 			var k: Key = ev.physical_keycode if ev.physical_keycode != KEY_NONE else ev.keycode
 			return OS.get_keycode_string(k)
 	return "?"
+
+
+## Mochila (GDD, visão de loot): lista de {"id", "qtd"} na ordem dos espaços; moedas à parte.
+const MOCHILA_ESPACOS := 24
+static var mochila: Array = []
+static var moedas := 0
+static var abas_liberadas := 1  ## a mochila tem 5 abas de 24 espaços; só a 1ª vem liberada
+static var _itens := {}
+
+
+static func item(id: String) -> Dictionary:
+	if _itens.is_empty():
+		_itens = JSON.parse_string(FileAccess.get_file_as_string("res://data/itens.json"))
+	return _itens.get(id, {})
+
+
+## Guarda o item empilhando com os iguais; devolve false se a mochila estiver cheia.
+static func guardar(id: String, qtd := 1) -> bool:
+	for e in mochila:
+		if e["id"] == id:
+			e["qtd"] += qtd
+			return true
+	if mochila.size() >= MOCHILA_ESPACOS * abas_liberadas:
+		return false
+	mochila.append({"id": id, "qtd": qtd})
+	return true
+
+
+## Vende uma unidade do espaço i; devolve as moedas ganhas.
+static func vender(i: int) -> int:
+	if i < 0 or i >= mochila.size():
+		return 0
+	var e: Dictionary = mochila[i]
+	var valor := int(item(e["id"]).get("valor", 0))
+	moedas += valor
+	e["qtd"] -= 1
+	if e["qtd"] <= 0:
+		mochila.remove_at(i)
+	return valor

@@ -76,6 +76,10 @@ const PAD_NAMES := {"Q": "LB", "E": "RB"}  ## atalhos 1-4 ainda sem botão no co
 
 func _ready() -> void:
 	Game.garantir_teclas()
+	if "--mochila" in OS.get_cmdline_user_args() and Game.mochila.is_empty():  # teste: mochila com itens
+		for id in ["pocao_vida_pequena", "pocao_vida_media", "pocao_vida_grande", "pocao_mana_pequena", "pocao_mana_media", "pocao_mana_grande"]:
+			Game.guardar(id, randi_range(1, 4))
+		Game.moedas = 37
 	if "--cards" in OS.get_cmdline_user_args():  # teste: mostra os dois cards de aviso
 		(func():
 			await get_tree().create_timer(1.0).timeout
@@ -253,6 +257,10 @@ func _on_level_up(level: int) -> void:
 
 ## Teclas C (habilidades) e V (atributos): telas do personagem, com a ficha no meio.
 func _unhandled_input(e: InputEvent) -> void:
+	if e.is_action_pressed("abrir_mochila") and _player and not get_tree().paused:
+		get_viewport().set_input_as_handled()
+		Mochila.alternar(self)
+		return
 	if (e.is_action_pressed("abrir_atributos") or e.is_action_pressed("abrir_habilidades")) and _player and not get_tree().paused:
 		get_viewport().set_input_as_handled()
 		TelaPersonagem.abrir(self, _player, "skill" if e.is_action_pressed("abrir_habilidades") else "attr")
