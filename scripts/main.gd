@@ -36,6 +36,12 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("restart") and player.is_dead():
 		get_tree().reload_current_scene()
+	# teste: 1/2/3 trocam o tamanho das poções (pequena/média/grande)
+	if event is InputEventKey and event.pressed and not event.echo:
+		var sizes := {KEY_1: "pequena", KEY_2: "media", KEY_3: "grande"}
+		if sizes.has(event.keycode):
+			for slot in ["Q", "E"]:
+				player.set_potion_size(slot, sizes[event.keycode])
 
 
 ## Cria uma onda de inimigos em volta do jogador.
@@ -83,7 +89,7 @@ func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	var hint := Label.new()
-	hint.text = "WASD: andar   clique: atacar   Espaço: mira auto   Q/E: poções   Tab: trocar personagem"
+	hint.text = "WASD: andar   clique: atacar   Espaço: mira auto   Q/E: poções   1/2/3: tamanho da poção   Tab: trocar personagem"
 	hint.add_theme_font_size_override("font_size", 8)
 	hint.modulate = Color(1, 1, 1, 0.6)
 	hint.position = Vector2(6, 16)

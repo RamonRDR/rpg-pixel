@@ -73,8 +73,6 @@ func _ready() -> void:
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		root.add_child(icon)
 		_icons[slot] = icon
-	set_icon("Q", load(DIR + "pocao_vermelha.png"))
-	set_icon("E", load(DIR + "pocao_azul.png"))
 	_cd_layer = Control.new()
 	_cd_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_cd_layer.size = Vector2(640, 360)
@@ -119,6 +117,8 @@ func bind(p: Player) -> void:
 
 func _process(_delta: float) -> void:
 	if _player and is_instance_valid(_player):
+		_update_skill_icons()
+		_update_potion_icons()
 		set_cooldown("mouse_esq", _player.cooldown_fraction())
 		set_cooldown("mouse_dir", _player.skill_fraction())
 		set_cooldown("Q", _player.potion_fraction("Q"))
@@ -152,6 +152,47 @@ func set_xp(fraction: float) -> void:
 	_xp_clip.size.x = roundf(_xp_width * clampf(fraction, 0.0, 1.0))
 
 
+## Ícones dos botões do mouse conforme a habilidade da classe atual (troca no Tab).
+const SKILL_ICONS := {"spin": "guerreiro", "blast": "mago", "triple": "arqueiro"}
+var _icon_class := ""
+
+
+func _update_skill_icons() -> void:
+	var cls: String = SKILL_ICONS.get(_player.skill.get("kind", ""), "")
+	if cls == _icon_class:
+		return
+	_icon_class = cls
+	if cls == "":
+		set_icon("mouse_esq", null)
+		set_icon("mouse_dir", null)
+		return
+	set_icon("mouse_esq", load(DIR + "skills/%s_ataque.png" % cls))
+	set_icon("mouse_dir", load(DIR + "skills/%s_skill.png" % cls))
+
+
+## Ícone de cada poção conforme o tamanho equipado (média = arte original).
+const POTION_ICON := {"Q": "pocao_vermelha", "E": "pocao_azul"}
+var _potion_shown := {}
+var _was_cooling := {"Q": false, "E": false}
+
+
+func _update_potion_icons() -> void:
+	for slot in POTION_ICON:
+		var size: String = _player.potion_size[slot]
+		if _potion_shown.get(slot, "") != size:
+			_potion_shown[slot] = size
+			var suf := "" if size == "media" else "_" + size
+			set_icon(slot, load(DIR + POTION_ICON[slot] + suf + ".png"))
+		# frasco escuro enquanto recarrega; brilho rápido quando enche
+		var cooling: bool = _player.potion_cd[slot] > 0.0
+		if cooling:
+			_icons[slot].modulate = Color(0.25, 0.25, 0.3)
+		elif _was_cooling[slot]:
+			_icons[slot].modulate = Color(2.2, 2.2, 2.2)
+			create_tween().tween_property(_icons[slot], "modulate", Color.WHITE, 0.35)
+		_was_cooling[slot] = cooling
+
+
 func set_icon(slot: String, tex: Texture2D) -> void:
 	_icons[slot].texture = tex
 
@@ -176,6 +217,9 @@ func _draw_cooldowns() -> void:
 		var f: float = _cooldowns[slot]
 		if f <= 0.0:
 			continue
+		if slot in POTION_ICON:
+			_draw_potion_fill(slot, f)
+			continue
 		var r: Rect2 = SLOTS[slot]
 		r.position += BAR_POS
 		# escurece o ícone e desenha a parte que falta como fatia (sentido horário a partir do topo)
@@ -192,6 +236,21 @@ func _draw_cooldowns() -> void:
 				r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]))
 		for poly in clipped:
 			_cd_layer.draw_colored_polygon(poly, Color(0, 0, 0, 0.6))
+
+
+## Poção recarregando: a parte de baixo do frasco aparece colorida e sobe até encher.
+func _draw_potion_fill(slot: String, f: float) -> void:
+	var icon: TextureRect = _icons[slot]
+	var tex := icon.texture
+	if tex == null:
+		return
+	var ts := tex.get_size()
+	var origin := (icon.position + (icon.size - ts) / 2.0).floor()
+	var cut := roundf(ts.y * f)
+	if cut >= ts.y:
+		return
+	var src := Rect2(0, cut, ts.x, ts.y - cut)
+	_cd_layer.draw_texture_rect_region(tex, Rect2(origin + src.position, src.size), src)
 
 
 func _key_labels(root: Control) -> void:
