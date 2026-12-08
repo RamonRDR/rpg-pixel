@@ -75,6 +75,12 @@ const PAD_NAMES := {"Q": "LB", "E": "RB"}  ## atalhos 1-4 ainda sem botão no co
 
 
 func _ready() -> void:
+	Game.garantir_teclas()
+	if "--cards" in OS.get_cmdline_user_args():  # teste: mostra os dois cards de aviso
+		(func():
+			await get_tree().create_timer(1.0).timeout
+			Game.skill_unlocked = false
+			_on_level_up(3)).call()
 	layer = 10
 	var root := Control.new()
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -228,31 +234,28 @@ func _update_skill_icons() -> void:
 ## Nível 2: pausa e apresenta a habilidade do botão direito; o ícone só entra na HUD após o OK.
 func _on_level_up(level: int) -> void:
 	if level == Game.POINTS_FROM_LEVEL:
-		var j3 := JanelaAviso.mostrar(self, "Pontos liberados",
-				"Nível %d! A cada nível você ganha 1 ponto de atributo e 1 de habilidade.\nV abre os Atributos e C a Árvore de habilidades." % level)
+		var j3 := JanelaAviso.mostrar_pontos(self, level)
 		await j3.fechada
 	if Game.skill_unlocked or level < Game.SKILL_LEVEL or _player.skill.is_empty():
 		return
 	var sk: Dictionary = _player.skill
 	var dano := int(round(_player.damage() * float(sk["mult"])))
-	var txt_dano := "%d por inimigo" % dano
+	var txt_dano := str(dano)
 	if sk.has("mult_max"):
-		txt_dano = "%d a %d por inimigo (carregando)" % [dano, int(round(_player.damage() * float(sk["mult_max"])))]
-	if sk.get("kind") == "triple":
-		txt_dano = "%d por flecha" % dano
-	var texto := "Nível %d! Nova habilidade no botão direito do mouse.\n%s\nCusto: %d de %s   ·   Dano: %s   ·   Recarga: %s s" % [
-			level, sk.get("desc", ""), int(sk.get("cost", 0)), _player.resource_kind, txt_dano, str(sk.get("cooldown", 0))]
+		txt_dano = "%d a %d" % [dano, int(round(_player.damage() * float(sk["mult_max"])))]
 	var cls: String = SKILL_ICONS.get(sk.get("kind", ""), "")
-	var j := JanelaAviso.mostrar(self, sk["name"], texto, load(DIR + "skills/%s_skill.png" % cls) if cls != "" else null)
+	var j := JanelaAviso.mostrar_habilidade(self, level, sk["name"], sk.get("desc", ""),
+			load(DIR + "skills/%s_skill.png" % cls) if cls != "" else null,
+			str(int(sk.get("cost", 0))), txt_dano, "%s s" % str(sk.get("cooldown", 0)))
 	await j.fechada
 	Game.skill_unlocked = true
 
 
 ## Teclas C (habilidades) e V (atributos): telas do personagem, com a ficha no meio.
 func _unhandled_input(e: InputEvent) -> void:
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_C, KEY_V] and _player and not get_tree().paused:
+	if (e.is_action_pressed("abrir_atributos") or e.is_action_pressed("abrir_habilidades")) and _player and not get_tree().paused:
 		get_viewport().set_input_as_handled()
-		TelaPersonagem.abrir(self, _player, "skill" if e.keycode == KEY_C else "attr")
+		TelaPersonagem.abrir(self, _player, "skill" if e.is_action_pressed("abrir_habilidades") else "attr")
 
 
 ## Dica temporária no alto da tela (ex.: controles ao começar a jogar).

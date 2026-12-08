@@ -46,6 +46,11 @@ var _atk_anim := "attack"  ## golpe sorteado para o ataque atual (attack ou atta
 var _cooldown := 0.0
 var _released := false
 var _knockback := Vector2.ZERO
+## Batalha do pátio: Brannoch sem alvo marcha até "destino"; guarda de Lyonesse sem inimigo
+## por perto vai para o "posto" (cinturão em volta do castelo) em vez de seguir o herói.
+var destino := Vector2.INF
+var posto := Vector2.INF
+var _stun := 0.0  ## atordoado (ex.: jogado longe pelo giro do viking): não anda nem ataca
 var _bar := LifeBar.new()
 
 static var _all_stats := {}
@@ -106,6 +111,12 @@ func _physics_process(delta: float) -> void:
 		return
 	_cooldown -= delta
 	velocity = Vector2.ZERO
+	if _stun > 0.0:
+		_stun -= delta
+		velocity = _knockback
+		_knockback = _knockback.move_toward(Vector2.ZERO, 600.0 * delta)
+		move_and_slide()
+		return
 	_retarget -= delta
 	if _retarget <= 0.0 or target == null or not is_instance_valid(target) or target.is_dead():
 		_retarget = RETARGET
@@ -116,7 +127,13 @@ func _physics_process(delta: float) -> void:
 		to_target = target.global_position - global_position
 	var dist := to_target.length()
 	if team == "lyonesse" and dist > stats["aggro"] and not _state in ["attack", "hurt", "block"]:
-		_follow_player()
+		if posto != Vector2.INF:
+			_ir_para(posto, "south")
+		else:
+			_follow_player()
+		return
+	if team == "brannoch" and destino != Vector2.INF and dist > stats["aggro"] and not _state in ["attack", "hurt", "block"]:
+		_ir_para(destino, facing)
 		return
 
 	if _state in ["attack", "hurt", "block"]:
@@ -168,6 +185,22 @@ func _nearest_foe() -> Node2D:
 
 
 ## Aliado sem luta: acompanha o jogador de perto.
+## Anda até um ponto; ao chegar fica parado olhando para "olhar".
+func _ir_para(ponto: Vector2, olhar: String) -> void:
+	_state = "idle"
+	var to := ponto - global_position
+	if to.length() > 6.0:
+		velocity = to.normalized() * stats["speed"]
+		facing = SpriteLoader.direction_from_vector(to)
+		_play("walk")
+	else:
+		facing = olhar
+		_play("idle")
+	velocity += _knockback
+	_knockback = _knockback.move_toward(Vector2.ZERO, 600.0 * delta_time())
+	move_and_slide()
+
+
 func _follow_player() -> void:
 	_state = "idle"
 	if player and is_instance_valid(player) and not player.is_dead():
@@ -240,6 +273,14 @@ func _on_animation_finished() -> void:
 		tw.tween_interval(2.0)
 		tw.tween_property(self, "modulate:a", 0.0, 0.6)
 		tw.tween_callback(queue_free)
+
+
+## Joga o inimigo para longe (força = velocidade inicial; ~260 ≈ 55 px) e o deixa atordoado.
+func shove(dir: Vector2, force: float, stun: float) -> void:
+	if _state == "dead" or force <= 0.0:
+		return
+	_knockback = dir.normalized() * force
+	_stun = maxf(_stun, stun)
 
 
 ## attacker = null: veio do jogador (golpe, flecha, magia). NPC contra NPC: dano reduzido.
