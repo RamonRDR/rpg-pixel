@@ -94,10 +94,10 @@
    ],
    "frames": {
     "south": 8,
-    "south-east": 8,
+    "south-east": 9,
     "east": 8,
     "north-east": 8,
-    "north": 8,
+    "north": 9,
     "north-west": 8,
     "west": 8,
     "south-west": 8
