@@ -212,6 +212,8 @@ func _process(delta: float) -> void:
 		_update_potion_icons()
 		set_cooldown("mouse_esq", _player.cooldown_fraction())
 		set_cooldown("mouse_dir", _player.skill_fraction() if Game.skill_unlocked else 0.0)
+		if Game.skill2_unlocked:
+			set_cooldown("1", _player.skill2_fraction())
 		set_cooldown("Q", _player.potion_fraction("Q"))
 		set_cooldown("E", _player.potion_fraction("E"))
 
@@ -250,20 +252,25 @@ var _icon_class := ""
 
 func _update_skill_icons() -> void:
 	var cls: String = SKILL_ICONS.get(_player.skill.get("kind", ""), "")
-	var key := cls + ("+" if Game.skill_unlocked else "")
+	var key := cls + ("+" if Game.skill_unlocked else "") + ("2" if Game.skill2_unlocked else "")
 	if key == _icon_class:
 		return
 	_icon_class = key
 	if cls == "":
 		set_icon("mouse_esq", null)
 		set_icon("mouse_dir", null)
+		set_icon("1", null)
 		return
 	set_icon("mouse_esq", load(DIR + "skills/%s_ataque.png" % cls))
 	set_icon("mouse_dir", load(DIR + "skills/%s_skill.png" % cls) if Game.skill_unlocked else null)
+	set_icon("1", load(DIR + "skills/%s_skill2.png" % cls) if Game.skill2_unlocked else null)
 
 
 ## Nível 2: pausa e apresenta a habilidade do botão direito; o ícone só entra na HUD após o OK.
 func _on_level_up(level: int) -> void:
+	if level >= Game.SKILL2_LEVEL and Game.skill_unlocked:
+		await _liberar_skill2(level)
+		return
 	if level == Game.POINTS_FROM_LEVEL:
 		var j3 := JanelaAviso.mostrar_pontos(self, level)
 		await j3.fechada
@@ -280,6 +287,25 @@ func _on_level_up(level: int) -> void:
 			str(int(sk.get("cost", 0))), txt_dano, "%s s" % str(sk.get("cooldown", 0)))
 	await j.fechada
 	Game.skill_unlocked = true
+
+
+## Nível 5: segunda habilidade na tecla 1.
+func _liberar_skill2(level: int) -> void:
+	if Game.skill2_unlocked or level < Game.SKILL2_LEVEL or _player.skill2.is_empty():
+		return
+	var sk: Dictionary = _player.skill2
+	var icone_path := DIR + "skills/%s_skill2.png" % _classe_icone()
+	var j := JanelaAviso.mostrar_habilidade(self, level, sk["name"], sk.get("desc", ""),
+			load(icone_path) if ResourceLoader.exists(icone_path) else null,
+			str(int(sk.get("cost", 0))), str(int(round(_player.damage() * float(sk["mult"])))),
+			"%s s" % str(sk.get("cooldown", 0)), "na tecla %s" % Game.tecla("habilidade_2"))
+	await j.fechada
+	Game.skill2_unlocked = true
+	_update_skill_icons()
+
+
+func _classe_icone() -> String:
+	return SKILL_ICONS.get(_player.skill_base.get("kind", ""), "")
 
 
 ## Teclas C (habilidades) e V (atributos): telas do personagem, com a ficha no meio.
