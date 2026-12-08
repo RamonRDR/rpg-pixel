@@ -17,7 +17,7 @@ static func mostrar(pai: Node, titulo: String, texto: String, icone: Texture2D =
 
 ## Card ilustrado (arte do ChatGPT): habilidade nova com custo, dano e recarga em caixas.
 static func mostrar_habilidade(pai: Node, nivel: int, nome: String, desc: String, icone: Texture2D,
-		custo: String, dano: String, recarga: String) -> JanelaAviso:
+		custo: String, dano: String, recarga: String, onde := "no botão direito do mouse") -> JanelaAviso:
 	var j := JanelaAviso.new()
 	pai.add_child(j)
 	var c := j._card("card_habilidade")
@@ -27,7 +27,7 @@ static func mostrar_habilidade(pai: Node, nivel: int, nome: String, desc: String
 		t.position = Vector2(41, 36) - icone.get_size() / 2.0
 		c.add_child(t)
 	j._texto(c, nome, Rect2(74, 26, 300, 22), Color("ffe08a"))
-	j._texto(c, "Nível %d! Nova habilidade no botão direito do mouse. %s" % [nivel, desc],
+	j._texto(c, "Nível %d! Nova habilidade %s. %s" % [nivel, onde, desc],
 			Rect2(22, 61, 404, 54), Color(1, 0.95, 0.85), HORIZONTAL_ALIGNMENT_LEFT, true, true)
 	j._texto(c, custo, Rect2(46, 124, 100, 24), Color("9fd3ff"))
 	j._texto(c, dano, Rect2(190, 124, 98, 24), Color(1, 0.95, 0.85))

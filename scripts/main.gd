@@ -21,6 +21,7 @@ func _ready() -> void:
 	if "--nivel5" in OS.get_cmdline_user_args():  # teste: começa no nível 5 com a habilidade liberada
 		Game.level = 5
 		Game.skill_unlocked = true
+		Game.skill2_unlocked = true
 	entities.y_sort_enabled = true
 	add_child(entities)
 	player = Player.new()

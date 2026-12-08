@@ -38,6 +38,9 @@ var skill_base := {}
 var class_key := ""
 signal stats_changed
 var _skill_cd := 0.0
+## Segunda habilidade (classes.json "skill2"), na tecla 1 a partir do nível 5.
+var skill2 := {}
+var _skill2_cd := 0.0
 var _charging := false
 var _charge := 0.0
 var _spinning := false
@@ -118,6 +121,8 @@ func _apply_character() -> void:
 	skill_base = stats.get("skill", {})
 	refresh_skill()
 	_skill_cd = 0.0
+	skill2 = stats.get("skill2", {})
+	_skill2_cd = 0.0
 	_charging = false
 	_since_last_shot = 99.0
 	_play("idle", true)
@@ -183,7 +188,10 @@ func _physics_process(delta: float) -> void:
 	for k in potion_cd:
 		potion_cd[k] = maxf(potion_cd[k] - delta, 0.0)
 	_skill_cd = maxf(_skill_cd - delta, 0.0)
+	_skill2_cd = maxf(_skill2_cd - delta, 0.0)
 	_read_skill_input(delta)
+	if Input.is_action_just_pressed("habilidade_2"):
+		_cast_skill2()
 	if Input.is_action_just_pressed("potion_life"):
 		use_potion("Q")
 	if Input.is_action_just_pressed("potion_mana"):
@@ -421,6 +429,72 @@ func _cast_skill(mult: float) -> void:
 	_play(stats.get("attack", "attack"), true)  # habilidade sem "sacar": puxa e solta direto
 
 
+func can_use_skill2() -> bool:
+	return Game.skill2_unlocked and not skill2.is_empty() and not attacking and _skill2_cd <= 0.0 		and resource >= float(skill2.get("cost", 0))
+
+
+func skill2_fraction() -> float:
+	if skill2.is_empty():
+		return 1.0
+	if _skill2_cd > 0.0:
+		return clampf(_skill2_cd / float(skill2.get("cooldown", 1.0)), 0.0, 1.0)
+	return 0.0 if resource >= float(skill2.get("cost", 0)) else 1.0
+
+
+## Tecla 1: machadinha na direção do mouse; meteoro e chuva de flechas caem no ponto clicado
+## (limitado ao alcance da habilidade).
+func _cast_skill2(alvo := Vector2.INF) -> void:
+	if not can_use_skill2():
+		return
+	resource -= float(skill2.get("cost", 0))
+	_emit_resource()
+	_skill2_cd = float(skill2.get("cooldown", 1.0))
+	var m := get_global_mouse_position() if alvo == Vector2.INF else alvo
+	var alc := float(skill2.get("range", 200))
+	var ponto := global_position + (m - global_position).limit_length(alc)
+	aim_point = m
+	_pending = {"kind": skill2["kind"], "mult": float(skill2["mult"]), "ponto": ponto,
+		"alvo": _alvo_perto(m, alc)}
+	facing = SpriteLoader.direction_from_vector(m - global_position)
+	attacking = true
+	_released = false
+	_play(stats.get("attack", "attack"), true)
+
+
+## Inimigo vivo mais perto do ponto mirado (até 56 px dele e dentro do alcance): a habilidade trava nele.
+func _alvo_perto(ponto: Vector2, alc: float) -> Node2D:
+	var melhor: Node2D = null
+	var dist := 56.0
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.is_dead() or e.global_position.distance_to(global_position) > alc + 40.0:
+			continue
+		var d: float = e.global_position.distance_to(ponto)
+		if d < dist:
+			dist = d
+			melhor = e
+	return melhor
+
+
+## Mantém o efeito em cima do alvo durante `dur` segundos; devolve onde o alvo terminou.
+func _seguir(efeito: Node2D, alvo, pt: Vector2, dur: float, desvio := Vector2.ZERO) -> Vector2:
+	var t := 0.0
+	while t < dur:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		if alvo != null and is_instance_valid(alvo) and not alvo.is_dead():
+			pt = alvo.global_position
+		if is_instance_valid(efeito):
+			efeito.global_position = pt + desvio
+	return pt
+
+
+func _dano_em_area(centro: Vector2, raio: float, dmg: int) -> void:
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not e.is_dead() and e.global_position.distance_to(centro) <= raio:
+			e.take_damage(dmg, (e.global_position - centro).normalized())
+			gain_resource(_res_cfg.get("on_hit", 0))
+
+
 func use_potion(slot: String) -> void:
 	if potion_cd[slot] > 0.0:
 		return
@@ -549,6 +623,26 @@ func _release_skill(pend: Dictionary, hand: Vector2, dir: Vector2, world: Node) 
 			p.scale = Vector2.ONE * 2.0
 			p.global_position = hand + dir * 14.0
 			world.add_child(p)
+		"machadinha":
+			var mc := Machadinha.new()
+			mc.dono = self
+			mc.direcao = dir
+			mc.alcance = float(skill2.get("range", 200))
+			mc.alvo = pend.get("alvo")
+			mc.dano = dmg
+			world.add_child(mc)
+			mc.global_position = hand + dir * 10.0
+		"meteoro":
+			var pt: Vector2 = pend["ponto"]
+			var ef := EfeitoFolha.tocar(world, "res://assets/effects/meteoro/meteoro", pt, 18.0, 1)
+			pt = await _seguir(ef, pend.get("alvo"), pt, 0.42)  # o meteoro toca o chão no 8º quadro
+			_dano_em_area(pt, float(skill2.get("radius", 48)), dmg)
+		"chuva":
+			var pc: Vector2 = pend["ponto"]
+			var ec := EfeitoFolha.tocar(world, "res://assets/effects/chuva_flechas/chuva_flechas", pc + Vector2(-20, 0), 24.0, 1)
+			for t in [0.55, 0.2, 0.2]:
+				pc = await _seguir(ec, pend.get("alvo"), pc, t, Vector2(-20, 0))
+				_dano_em_area(pc, float(skill2.get("radius", 52)), dmg)
 		"triple":
 			var spread := deg_to_rad(float(skill.get("spread", 15)))
 			for a in [-spread, 0.0, spread]:

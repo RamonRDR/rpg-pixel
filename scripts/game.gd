@@ -11,7 +11,9 @@ const NOME_MAX := 9  ## cabe centralizado no estandarte da ficha
 static var nome_jogador := "Ramon"
 static var level := 1
 const SKILL_LEVEL := 2  ## nível em que o botão direito (habilidade) é liberado
-static var skill_unlocked := false  ## o jogador já viu a janela de desbloqueio
+static var skill_unlocked := false
+const SKILL2_LEVEL := 5  ## nível da 2ª habilidade (tecla 1)
+static var skill2_unlocked := false  ## o jogador já viu a janela de desbloqueio
 static var dica_controles_vista := false
 ## Pontos de atributo e de habilidade: 1 de cada por nível a partir do nível 3 (GDD, Progressão).
 const POINTS_FROM_LEVEL := 3
@@ -160,7 +162,7 @@ static func travel(destino: String) -> void:
 ## Ações configuráveis das telas do personagem (padrão V e C). Criadas aqui para
 ## não depender do project.godot; o menu de configurações pode trocar a tecla.
 static func garantir_teclas() -> void:
-	for par in [["abrir_atributos", KEY_V], ["abrir_habilidades", KEY_C], ["abrir_mochila", KEY_I], ["abrir_mapa", KEY_M]]:
+	for par in [["abrir_atributos", KEY_V], ["abrir_habilidades", KEY_C], ["abrir_mochila", KEY_I], ["abrir_mapa", KEY_M], ["habilidade_2", KEY_1]]:
 		if InputMap.has_action(par[0]):
 			continue
 		InputMap.add_action(par[0])

@@ -33,6 +33,10 @@ func _ready() -> void:
 	add_child(dialogue)
 	if "--batalha" in OS.get_cmdline_user_args():  # teste: abre o pátio direto na luta
 		Game.prologo_feito = true
+	if "--nivel5" in OS.get_cmdline_user_args():  # teste: nível 5 com as duas habilidades
+		Game.level = 5
+		Game.skill_unlocked = true
+		Game.skill2_unlocked = true
 	if batalha_prologo and Game.prologo_feito and not Game.batalha_patio_feita:
 		var b: Node = load("res://scripts/batalha_patio.gd").new()
 		b.mapa = self
