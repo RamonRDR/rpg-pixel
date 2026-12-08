@@ -114,6 +114,74 @@
    ],
    "source_folder": "attack_skel"
   },
+  "attack2": {
+   "sheet": "sheets/attack2.png",
+   "rows": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "frames": {
+    "south": 9,
+    "south-east": 9,
+    "east": 9,
+    "north-east": 9,
+    "north": 9,
+    "north-west": 9,
+    "west": 9,
+    "south-west": 9
+   },
+   "frame_size": [
+    84,
+    84
+   ],
+   "fps": 12,
+   "loop": false,
+   "pivot": [
+    42,
+    71
+   ],
+   "source_folder": "estocada"
+  },
+  "hurt": {
+   "sheet": "sheets/hurt.png",
+   "rows": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "frames": {
+    "south": 6,
+    "south-east": 6,
+    "east": 6,
+    "north-east": 6,
+    "north": 6,
+    "north-west": 6,
+    "west": 6,
+    "south-west": 6
+   },
+   "frame_size": [
+    64,
+    64
+   ],
+   "fps": 12,
+   "loop": false,
+   "pivot": [
+    32,
+    61
+   ],
+   "source_folder": "dano"
+  },
   "death": {
    "sheet": "sheets/death.png",
    "rows": [

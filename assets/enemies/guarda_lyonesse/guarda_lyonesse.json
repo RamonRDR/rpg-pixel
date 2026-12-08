@@ -1,0 +1,254 @@
+{
+ "name": "guarda_lyonesse",
+ "source": "PixelLab",
+ "directions": [
+  "south",
+  "south-east",
+  "east",
+  "north-east",
+  "north",
+  "north-west",
+  "west",
+  "south-west"
+ ],
+ "animations": {
+  "idle": {
+   "sheet": "sheets/idle.png",
+   "rows": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "frames": {
+    "south": 1,
+    "south-east": 1,
+    "east": 1,
+    "north-east": 1,
+    "north": 1,
+    "north-west": 1,
+    "west": 1,
+    "south-west": 1
+   },
+   "frame_size": [
+    64,
+    64
+   ],
+   "fps": 5,
+   "loop": true,
+   "pivot": [
+    32,
+    61
+   ],
+   "source_folder": "rotations"
+  },
+  "walk": {
+   "sheet": "sheets/walk.png",
+   "rows": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "frames": {
+    "south": 6,
+    "south-east": 6,
+    "east": 6,
+    "north-east": 6,
+    "north": 6,
+    "north-west": 6,
+    "west": 6,
+    "south-west": 6
+   },
+   "frame_size": [
+    64,
+    64
+   ],
+   "fps": 10,
+   "loop": true,
+   "pivot": [
+    32,
+    61
+   ],
+   "source_folder": "andar"
+  },
+  "attack": {
+   "sheet": "sheets/attack.png",
+   "rows": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "frames": {
+    "south": 9,
+    "south-east": 9,
+    "east": 9,
+    "north-east": 9,
+    "north": 9,
+    "north-west": 9,
+    "west": 9,
+    "south-west": 9
+   },
+   "frame_size": [
+    84,
+    84
+   ],
+   "fps": 12,
+   "loop": false,
+   "pivot": [
+    42,
+    71
+   ],
+   "source_folder": "golpe_cima"
+  },
+  "attack2": {
+   "sheet": "sheets/attack2.png",
+   "rows": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "frames": {
+    "south": 9,
+    "south-east": 9,
+    "east": 9,
+    "north-east": 9,
+    "north": 9,
+    "north-west": 9,
+    "west": 9,
+    "south-west": 9
+   },
+   "frame_size": [
+    84,
+    84
+   ],
+   "fps": 12,
+   "loop": false,
+   "pivot": [
+    42,
+    71
+   ],
+   "source_folder": "estocada_v2"
+  },
+  "block": {
+   "sheet": "sheets/block.png",
+   "rows": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "frames": {
+    "south": 9,
+    "south-east": 9,
+    "east": 9,
+    "north-east": 9,
+    "north": 9,
+    "north-west": 9,
+    "west": 9,
+    "south-west": 9
+   },
+   "frame_size": [
+    84,
+    84
+   ],
+   "fps": 12,
+   "loop": false,
+   "pivot": [
+    42,
+    71
+   ],
+   "source_folder": "defesa_escudo_v2"
+  },
+  "hurt": {
+   "sheet": "sheets/hurt.png",
+   "rows": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "frames": {
+    "south": 6,
+    "south-east": 6,
+    "east": 6,
+    "north-east": 6,
+    "north": 6,
+    "north-west": 6,
+    "west": 6,
+    "south-west": 6
+   },
+   "frame_size": [
+    64,
+    64
+   ],
+   "fps": 12,
+   "loop": false,
+   "pivot": [
+    32,
+    61
+   ],
+   "source_folder": "dano"
+  },
+  "death": {
+   "sheet": "sheets/death.png",
+   "rows": [
+    "south",
+    "south-east",
+    "east",
+    "north-east",
+    "north",
+    "north-west",
+    "west",
+    "south-west"
+   ],
+   "frames": {
+    "south": 7,
+    "south-east": 7,
+    "east": 7,
+    "north-east": 7,
+    "north": 7,
+    "north-west": 7,
+    "west": 7,
+    "south-west": 7
+   },
+   "frame_size": [
+    64,
+    64
+   ],
+   "fps": 10,
+   "loop": false,
+   "pivot": [
+    32,
+    61
+   ],
+   "source_folder": "morte"
+  }
+ }
+}

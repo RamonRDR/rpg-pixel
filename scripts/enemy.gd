@@ -1,7 +1,11 @@
 class_name Enemy
 extends CharacterBody2D
-## Inimigo com IA simples, dados em data/enemies.json:
-## - "melee": persegue o jogador e ataca de perto;
+## Combatente com IA simples (inimigos de Brannoch e guardas aliados de Lyonesse),
+## dados em data/enemies.json ("team": brannoch ou lyonesse):
+## - procura o adversário vivo mais próximo (Brannoch: jogador e aliados; Lyonesse: inimigos);
+## - aliados sem adversário por perto acompanham o jogador;
+## - NPC contra NPC causa só NPC_VS_NPC do dano, para a luta durar até o jogador chegar;
+## - "melee": persegue o alvo e ataca de perto;
 ## - "ranged": mantém distância, para, avisa (pisca) e arremessa o projétil.
 
 const ENEMIES_FILE := "res://data/enemies.json"
@@ -9,20 +13,40 @@ const DIR := "res://assets/enemies/"
 
 signal died(enemy: Enemy)
 
+const NPC_VS_NPC := 0.4
+const RETARGET := 0.4  ## segundos entre buscas de alvo
+const FOLLOW_DIST := 70.0  ## aliado volta para perto do jogador além desta distância
+## Troca o vermelho da roupa por azul (guarda de Lyonesse feito a partir do soldado de Brannoch).
+const RECOLOR_SHADER := """
+shader_type canvas_item;
+void fragment() {
+	vec4 c = COLOR;  // já vem com a textura e o modulate (pisca ao levar dano)
+	if (c.r > c.g * 1.6 && c.r > c.b * 1.6) {
+		c.rgb = vec3(c.b * 0.9, c.g * 1.1, c.r * 1.05);
+	}
+	COLOR = c;
+}
+"""
+
 var kind := ""
 var stats := {}
 var life := 0
 var facing := "south"
 var target: Node2D
+var team := "brannoch"
+var player: Node2D  ## o herói (para os aliados seguirem e para dar XP)
+var _retarget := 0.0
+var _hit_by_player := false
 
 var _sprite := AnimatedSprite2D.new()
 var _offsets := {}
 var _anim := ""
-var _state := "idle"  ## idle, chase, attack, dead
+var _state := "idle"  ## idle, chase, attack, hurt, block, dead
+var _atk_anim := "attack"  ## golpe sorteado para o ataque atual (attack ou attack2)
 var _cooldown := 0.0
 var _released := false
 var _knockback := Vector2.ZERO
-var _bar := TextureProgressBar.new()
+var _bar := LifeBar.new()
 
 static var _all_stats := {}
 
@@ -35,15 +59,21 @@ static func create(enemy_kind: String, pos: Vector2, player: Node2D) -> Enemy:
 	e.stats = _all_stats[enemy_kind]
 	e.life = e.stats["life"]
 	e.position = pos
-	e.target = player
+	e.player = player
+	e.team = e.stats.get("team", "brannoch")
 	return e
 
 
 func _ready() -> void:
-	add_to_group("enemies")
+	add_to_group("enemies" if team == "brannoch" else "allies")
 	collision_layer = 4
 	collision_mask = 1 | 2 | 4
-	var c := SpriteLoader.load_character(DIR + kind)
+	var c := SpriteLoader.load_character(DIR + stats.get("sprite", kind))
+	if stats.get("recolor", false):
+		var m := ShaderMaterial.new()
+		m.shader = Shader.new()
+		m.shader.code = RECOLOR_SHADER
+		_sprite.material = m
 	_sprite.sprite_frames = c["frames"]
 	_offsets = c["offsets"]
 	_sprite.animation_finished.connect(_on_animation_finished)
@@ -58,18 +88,11 @@ func _ready() -> void:
 	add_child(shape)
 
 	# barrinha de vida acima da cabeça (aparece ao levar dano)
-	_bar.texture_over = load("res://assets/ui/hud/vida_inimigo_moldura.png")
-	_bar.texture_progress = load("res://assets/ui/hud/vida_inimigo_preench.png")
-	_bar.texture_progress_offset = Vector2(1, 4)
-	# moldura da HUD encurtada por 9-slice (as pontas douradas ficam inteiras)
-	_bar.nine_patch_stretch = true
-	_bar.stretch_margin_left = 10
-	_bar.stretch_margin_right = 10
-	_bar.size = Vector2(40, 18)
-	_bar.position = Vector2(-20, -72)
 	_bar.max_value = life
 	_bar.value = life
-	_bar.visible = false
+	_bar._trail = life
+	_bar.color = Color("c8323c") if team == "brannoch" else Color("3c8ce6")
+	_bar.position = Vector2(0, -64)
 	add_child(_bar)
 	_play("idle", true)
 
@@ -83,12 +106,20 @@ func _physics_process(delta: float) -> void:
 		return
 	_cooldown -= delta
 	velocity = Vector2.ZERO
+	_retarget -= delta
+	if _retarget <= 0.0 or target == null or not is_instance_valid(target) or target.is_dead():
+		_retarget = RETARGET
+		if _state != "attack":
+			target = _nearest_foe()
 	var to_target := Vector2.INF
-	if target and not target.is_dead():
+	if target and is_instance_valid(target) and not target.is_dead():
 		to_target = target.global_position - global_position
 	var dist := to_target.length()
+	if team == "lyonesse" and dist > stats["aggro"] and not _state in ["attack", "hurt", "block"]:
+		_follow_player()
+		return
 
-	if _state == "attack":
+	if _state in ["attack", "hurt", "block"]:
 		pass  # parado até a animação terminar
 	elif dist <= stats["aggro"] or _state == "chase":
 		if dist == INF:
@@ -115,6 +146,49 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 
+## Adversário vivo mais próximo dentro de 1,5× o raio de visão.
+func _nearest_foe() -> Node2D:
+	var foes: Array = []
+	if team == "brannoch":
+		foes = get_tree().get_nodes_in_group("allies")
+		if player and is_instance_valid(player):
+			foes = foes + [player]
+	else:
+		foes = get_tree().get_nodes_in_group("enemies")
+	var best: Node2D = null
+	var best_d: float = stats["aggro"] * 1.5
+	for f in foes:
+		if f == self or f.is_dead():
+			continue
+		var d := global_position.distance_to(f.global_position)
+		if d < best_d:
+			best_d = d
+			best = f
+	return best
+
+
+## Aliado sem luta: acompanha o jogador de perto.
+func _follow_player() -> void:
+	_state = "idle"
+	if player and is_instance_valid(player) and not player.is_dead():
+		var to: Vector2 = player.global_position - global_position
+		if to.length() > FOLLOW_DIST:
+			velocity = to.normalized() * stats["speed"] * 1.3
+			facing = SpriteLoader.direction_from_vector(to)
+			_play("walk")
+		else:
+			_play("idle")
+	else:
+		_play("idle")
+	velocity += _knockback
+	_knockback = _knockback.move_toward(Vector2.ZERO, 600.0 * delta_time())
+	move_and_slide()
+
+
+func delta_time() -> float:
+	return get_physics_process_delta_time()
+
+
 func _start_attack() -> void:
 	_state = "attack"
 	_released = false
@@ -127,11 +201,13 @@ func _start_attack() -> void:
 		if _state != "attack":
 			return
 		_sprite.modulate = Color.WHITE
-	_play("attack", true)
+	# sorteia entre os golpes que o personagem tem (ex.: golpe de cima e estocada)
+	_atk_anim = "attack2" if _offsets.has("attack2") and randf() < 0.5 else "attack"
+	_play(_atk_anim, true)
 
 
 func _on_frame_changed() -> void:
-	if _state != "attack" or _anim != "attack" or _released:
+	if _state != "attack" or _anim != _atk_anim or _released:
 		return
 	if _sprite.frame >= int(stats.get("release_frame", 4)):
 		_released = true
@@ -144,17 +220,20 @@ func _release() -> void:
 	var dir := SpriteLoader.vector_from_direction(facing)
 	if stats.has("projectile"):
 		var p := Projectile.create(stats["projectile"], (Combat.body_center(target) - Combat.body_center(self)),
-			stats["projectile_speed"], stats["range"] + 30.0, stats["damage"], "", "enemy")
+			stats["projectile_speed"], stats["range"] + 30.0, stats["damage"], "", "enemy" if team == "brannoch" else "player")
+		p.source = self
 		p.global_position = Combat.body_center(self) + dir * 10.0
 		get_parent().add_child(p)
 	else:
 		var to_target := target.global_position - global_position
 		if to_target.length() <= stats["range"] + 12.0:
-			target.take_damage(stats["damage"], to_target.normalized())
+			target.take_damage(stats["damage"], to_target.normalized(), self)
 
 
 func _on_animation_finished() -> void:
-	if _state == "attack" and _anim == "attack":
+	if _state == "attack" and _anim == _atk_anim:
+		_state = "chase"
+	elif _state in ["hurt", "block"]:
 		_state = "chase"
 	elif _state == "dead":
 		var tw := create_tween()
@@ -163,19 +242,38 @@ func _on_animation_finished() -> void:
 		tw.tween_callback(queue_free)
 
 
-func take_damage(amount: int, from_dir: Vector2) -> void:
+## attacker = null: veio do jogador (golpe, flecha, magia). NPC contra NPC: dano reduzido.
+func take_damage(amount: int, from_dir: Vector2, attacker: Node = null) -> void:
 	if _state == "dead":
 		return
+	if attacker is Enemy:
+		amount = maxi(1, int(round(amount * NPC_VS_NPC)))
+	# defesa com escudo: golpe vindo da frente, fora do ataque, com a chance do personagem
+	var blocked := false
+	if _offsets.has("block") and _state != "attack" and _state != "block" 			and from_dir.dot(SpriteLoader.vector_from_direction(facing)) < -0.3 			and randf() < float(stats.get("block_chance", 0.0)):
+		blocked = true
+		amount = maxi(1, int(round(amount * 0.5)))
+	else:
+		_hit_by_player = true
+		if team == "brannoch" and player and is_instance_valid(player):
+			target = player  # apanhou do jogador (mesmo de longe): vai atrás dele por um tempo
+			_retarget = 2.0
 	life = maxi(life - amount, 0)
-	_bar.value = life
-	_bar.visible = true
+	_bar.set_value(life)
 	Combat.flash(_sprite)
 	Combat.damage_number(get_parent(), global_position, amount)
-	_knockback = from_dir.normalized() * 120.0
-	if _state == "idle":
-		_state = "chase"  # apanhou de longe: vem atrás
+	_knockback = from_dir.normalized() * (40.0 if blocked else 120.0)
 	if life == 0:
 		_die()
+		return
+	if blocked:
+		_state = "block"
+		_play("block", true)
+	elif _state != "attack" and _offsets.has("hurt"):
+		_state = "hurt"  # recua com o golpe (não interrompe o próprio ataque)
+		_play("hurt", true)
+	elif _state == "idle":
+		_state = "chase"  # apanhou de longe: vem atrás
 
 
 func _die() -> void:
@@ -185,8 +283,10 @@ func _die() -> void:
 	collision_mask = 0
 	velocity = Vector2.ZERO
 	remove_from_group("enemies")
-	if target and is_instance_valid(target) and target.has_method("gain_xp"):
-		target.gain_xp(int(stats.get("xp", 0)), global_position)
+	remove_from_group("allies")
+	# XP só se o jogador participou (causou dano)
+	if _hit_by_player and player and is_instance_valid(player) and player.has_method("gain_xp"):
+		player.gain_xp(int(stats.get("xp", 0)), global_position)
 	_play("death", true)
 	died.emit(self)
 

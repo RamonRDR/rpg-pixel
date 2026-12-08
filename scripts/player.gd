@@ -124,7 +124,7 @@ func is_dead() -> bool:
 	return dead
 
 
-func take_damage(amount: int, from_dir: Vector2) -> void:
+func take_damage(amount: int, from_dir: Vector2, _attacker: Node = null) -> void:
 	if dead or _invulnerable > 0.0:
 		return
 	life = maxi(life - amount, 0)
