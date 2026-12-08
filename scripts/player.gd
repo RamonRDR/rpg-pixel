@@ -39,7 +39,14 @@ var _charge := 0.0
 var _spinning := false
 var _pending := {}  ## habilidade a soltar no quadro do golpe: {"kind", "mult"}  ## segundos desde a última troca de golpes (raiva só esvazia fora de combate)
 ## Poções: Q = vida, E = recurso da classe. Recarga própria de cada uma (segundos restantes).
-const POTION := {"Q": {"heal": 30, "resource": 0, "cd": 8.0}, "E": {"heal": 0, "resource": 40, "cd": 8.0}}
+## Poções em 3 tamanhos: fração da vida/recurso máximo recuperada e recarga (s).
+const POTION_SIZES := {
+	"pequena": {"amount": 0.2, "cd": 3.0},
+	"media": {"amount": 0.4, "cd": 5.0},
+	"grande": {"amount": 0.7, "cd": 8.0},
+}
+const POTION_KIND := {"Q": "vida", "E": "recurso"}
+var potion_size := {"Q": "media", "E": "media"}  ## tamanho equipado em cada atalho
 var potion_cd := {"Q": 0.0, "E": 0.0}
 var dead := false
 var target: Enemy = null  ## alvo travado (clique ou mira automática)
@@ -375,16 +382,24 @@ func _cast_skill(mult: float) -> void:
 func use_potion(slot: String) -> void:
 	if potion_cd[slot] > 0.0:
 		return
-	var p: Dictionary = POTION[slot]
+	var p: Dictionary = POTION_SIZES[potion_size[slot]]
 	potion_cd[slot] = p["cd"]
-	if p["heal"] > 0:
-		life = mini(life + p["heal"], max_life)
-		Combat.damage_number(get_parent(), global_position, p["heal"], Color(0.4, 1, 0.45), "+%d")
+	if POTION_KIND[slot] == "vida":
+		var heal := int(round(max_life * p["amount"]))
+		life = mini(life + heal, max_life)
+		Combat.damage_number(get_parent(), global_position, heal, Color(0.4, 1, 0.45), "+%d")
 		health_changed.emit(life, max_life)
-	if p["resource"] > 0:
-		resource = minf(resource + p["resource"], max_resource)
-		Combat.damage_number(get_parent(), global_position, p["resource"], Color(0.45, 0.65, 1), "+%d")
+	else:
+		var gain := int(round(max_resource * p["amount"]))
+		resource = minf(resource + gain, max_resource)
+		Combat.damage_number(get_parent(), global_position, gain, Color(0.45, 0.65, 1), "+%d")
 		_emit_resource()
+
+
+## Troca o tamanho da poção de um atalho (só se ela não estiver recarregando).
+func set_potion_size(slot: String, size: String) -> void:
+	if potion_cd[slot] <= 0.0:
+		potion_size[slot] = size
 
 
 ## Ganho de recurso em combate (raiva ao causar/receber dano). Zera o tempo fora de combate.
@@ -402,7 +417,7 @@ func _emit_resource() -> void:
 
 ## Quanto falta da recarga de uma poção (1 = acabou de usar, 0 = pronta).
 func potion_fraction(slot: String) -> float:
-	return clampf(potion_cd[slot] / float(POTION[slot]["cd"]), 0.0, 1.0)
+	return clampf(potion_cd[slot] / float(POTION_SIZES[potion_size[slot]]["cd"]), 0.0, 1.0)
 
 
 ## Quanto falta da recarga do ataque (1 = acabou de atacar, 0 = pronto); usado pela HUD.
