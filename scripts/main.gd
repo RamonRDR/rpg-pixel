@@ -18,6 +18,9 @@ var _wave := 0
 
 func _ready() -> void:
 	_setup_input()
+	if "--nivel5" in OS.get_cmdline_user_args():  # teste: começa no nível 5 com a habilidade liberada
+		Game.level = 5
+		Game.skill_unlocked = true
 	entities.y_sort_enabled = true
 	add_child(entities)
 	player = Player.new()
@@ -89,7 +92,7 @@ func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	var hint := Label.new()
-	hint.text = "WASD: andar   clique: atacar   Espaço: mira auto   Q/E: poções   1/2/3: tamanho da poção   Tab: trocar personagem"
+	hint.text = "WASD: andar   clique: atacar   Espaço: mira auto   Q/E: poções   1/2/3: tamanho da poção   V: atributos   C: habilidades   Tab: trocar personagem"
 	hint.add_theme_font_size_override("font_size", 8)
 	hint.modulate = Color(1, 1, 1, 0.6)
 	hint.position = Vector2(6, 16)

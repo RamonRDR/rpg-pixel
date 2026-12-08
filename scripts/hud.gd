@@ -6,22 +6,47 @@ extends CanvasLayer
 ## A recarga é desenhada em código: ícone escurecido + varredura no sentido horário.
 
 const DIR := "res://assets/ui/hud/"
+## Líquido das esferas: superfície em onda que se mexe, faixa de brilho na borda, corrente leve
+## por dentro e bolhas subindo. Tudo em pixels inteiros da textura (não borra).
+## fill = nível mostrado (já suavizado pelo código); slosh = quanto a superfície balança (0..1).
 const LIQUID_SHADER := """
 shader_type canvas_item;
 uniform float fill : hint_range(0.0, 1.0) = 1.0;
+uniform float slosh = 0.0;
 uniform float radius = 0.5;
 uniform vec3 tint = vec3(1.0);
 uniform float recolor = 0.0;
 void fragment() {
-	vec4 c = texture(TEXTURE, UV);
-	if (UV.y < 1.0 - fill || distance(UV, vec2(0.5)) > radius) {
-		c.a = 0.0;
+	vec2 tp = TEXTURE_PIXEL_SIZE;
+	vec2 p = floor(UV / tp);
+	float w = 1.0 / tp.x;
+	float h = 1.0 / tp.y;
+	vec2 uv = (p + 0.5) * tp;
+	float onda = sin(p.x * 0.32 + TIME * 2.2) * (0.6 + slosh * 2.6) + sin(p.x * 0.71 - TIME * 3.3) * 0.5 * (1.0 + slosh * 2.0);
+	float sup = floor((1.0 - fill) * h + onda + 0.5);
+	if (fill <= 0.001) { sup = h + 4.0; }
+	if (fill >= 0.999) { sup = -4.0; }
+	float corr = floor(sin(TIME * 0.9 + p.y * 0.18) * 1.2 + 0.5);
+	vec4 c = texture(TEXTURE, uv + vec2(corr * tp.x, 0.0));
+	if (p.y < sup || distance(uv, vec2(0.5)) > radius) { c.a = 0.0; }
+	if (p.y < sup + 1.0) { c.rgb = mix(c.rgb, vec3(1.0, 0.95, 0.85), 0.45); }
+	else if (p.y < sup + 2.0) { c.rgb = mix(c.rgb, vec3(1.0), 0.15); }
+	for (int i = 0; i < 4; i++) {
+		float fi = float(i);
+		float bx = floor(fract(sin(fi * 12.9898) * 43758.5) * w * 0.6 + w * 0.2);
+		float ciclo = fract(TIME * (0.18 + fi * 0.04) + fi * 0.27);
+		float by = floor(h - ciclo * h);
+		if (p.y > sup + 2.0 && abs(p.x - bx - floor(sin(TIME * 2.0 + fi) + 0.5)) < 0.5 && abs(p.y - by) < 0.5) {
+			c.rgb = mix(c.rgb, vec3(1.0), 0.55);
+		}
 	}
 	float lum = dot(c.rgb, vec3(0.3, 0.45, 0.25));
 	c.rgb = mix(c.rgb, clamp(vec3(lum) * tint * 2.2, 0.0, 1.0), recolor);
 	COLOR = c;
 }
 """
+## material -> [nível mostrado, nível alvo, balanço]
+var _niveis := {}
 
 const BAR_POS := Vector2(135, 290)
 const LIFE_POS := Vector2(35, 273)
@@ -29,7 +54,7 @@ const RES_POS := Vector2(498, 273)
 const XP_POS := Vector2(198, 346)
 ## Áreas internas dos slots, relativas à barra central.
 const SLOTS := {
-	"mouse_esq": Rect2(41, 5, 35, 35), "mouse_dir": Rect2(84, 5, 37, 35),
+	"mouse_esq": Rect2(40, 5, 34, 35), "mouse_dir": Rect2(85, 5, 34, 35),
 	"1": Rect2(141, 11, 26, 28), "2": Rect2(171, 11, 26, 28),
 	"3": Rect2(201, 11, 26, 28), "4": Rect2(231, 11, 26, 28),
 	"Q": Rect2(274, 11, 26, 28), "E": Rect2(303, 11, 26, 28),
@@ -79,6 +104,9 @@ func _ready() -> void:
 	_cd_layer.draw.connect(_draw_cooldowns)
 	root.add_child(_cd_layer)
 	_key_labels(root)
+	# mouses por cima do desenho da barra, com o botão de cada slot destacado em dourado
+	_sprite(root, "mouse_esq", BAR_POS + Vector2(50, 35))
+	_sprite(root, "mouse_dir", BAR_POS + Vector2(95, 35))
 	# nível no aro pequeno da esfera da direita (fundo laranja cheio)
 	_fury_mat.set_shader_parameter("fill", 1.0)
 	_level_label.add_theme_font_override("font", load("res://assets/fonts/PixelOperator-Bold.ttf"))
@@ -116,7 +144,32 @@ func bind(p: Player) -> void:
 	set_resource(p.resource, p.max_resource, p.resource_kind)
 
 
-func _process(_delta: float) -> void:
+## Novo nível de uma esfera: o líquido desliza até lá e a superfície chacoalha conforme o tamanho da mudança.
+func _nivel(m: ShaderMaterial, f: float) -> void:
+	f = clampf(f, 0.0, 1.0)
+	if not _niveis.has(m):
+		_niveis[m] = [f, f, 0.0]
+		m.set_shader_parameter("fill", f)
+		return
+	var n: Array = _niveis[m]
+	if absf(f - n[1]) > 0.004:
+		n[2] = minf(1.0, n[2] + absf(f - n[1]) * 4.0)
+	n[1] = f
+
+
+func _animar_liquidos(delta: float) -> void:
+	for m in _niveis:
+		var n: Array = _niveis[m]
+		var dif: float = n[1] - n[0]
+		# sobe enchendo (mais devagar) e desce escoando (mais rápido)
+		n[0] += dif * minf(1.0, delta * (3.0 if dif > 0.0 else 5.0))
+		n[2] *= exp(-delta * 1.8)
+		m.set_shader_parameter("fill", n[0])
+		m.set_shader_parameter("slosh", n[2])
+
+
+func _process(delta: float) -> void:
+	_animar_liquidos(delta)
 	if _player and is_instance_valid(_player):
 		_update_skill_icons()
 		_update_potion_icons()
@@ -132,7 +185,7 @@ func _on_xp(xp: int, next: int, level: int) -> void:
 
 
 func set_health(current: float, maximum: float) -> void:
-	_life_mat.set_shader_parameter("fill", clampf(current / maxf(maximum, 1.0), 0.0, 1.0))
+	_nivel(_life_mat, current / maxf(maximum, 1.0))
 
 
 const RESOURCE_TINT := {"raiva": Color(1.0, 0.45, 0.1), "energia": Color(1.0, 0.85, 0.2)}
@@ -142,11 +195,11 @@ func set_resource(current: float, maximum: float, kind := "mana") -> void:
 	var tint: Color = RESOURCE_TINT.get(kind, Color.WHITE)
 	_res_mat.set_shader_parameter("recolor", 1.0 if RESOURCE_TINT.has(kind) else 0.0)
 	_res_mat.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
-	_res_mat.set_shader_parameter("fill", clampf(current / maxf(maximum, 1.0), 0.0, 1.0))
+	_nivel(_res_mat, current / maxf(maximum, 1.0))
 
 
 func set_fury(current: float, maximum: float) -> void:
-	_fury_mat.set_shader_parameter("fill", clampf(current / maxf(maximum, 1.0), 0.0, 1.0))
+	_nivel(_fury_mat, current / maxf(maximum, 1.0))
 
 
 func set_xp(fraction: float) -> void:
@@ -174,6 +227,10 @@ func _update_skill_icons() -> void:
 
 ## Nível 2: pausa e apresenta a habilidade do botão direito; o ícone só entra na HUD após o OK.
 func _on_level_up(level: int) -> void:
+	if level == Game.POINTS_FROM_LEVEL:
+		var j3 := JanelaAviso.mostrar(self, "Pontos liberados",
+				"Nível %d! A cada nível você ganha 1 ponto de atributo e 1 de habilidade.\nV abre os Atributos e C a Árvore de habilidades." % level)
+		await j3.fechada
 	if Game.skill_unlocked or level < Game.SKILL_LEVEL or _player.skill.is_empty():
 		return
 	var sk: Dictionary = _player.skill
@@ -189,6 +246,13 @@ func _on_level_up(level: int) -> void:
 	var j := JanelaAviso.mostrar(self, sk["name"], texto, load(DIR + "skills/%s_skill.png" % cls) if cls != "" else null)
 	await j.fechada
 	Game.skill_unlocked = true
+
+
+## Teclas C (habilidades) e V (atributos): telas do personagem, com a ficha no meio.
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_C, KEY_V] and _player and not get_tree().paused:
+		get_viewport().set_input_as_handled()
+		TelaPersonagem.abrir(self, _player, "skill" if e.keycode == KEY_C else "attr")
 
 
 ## Dica temporária no alto da tela (ex.: controles ao começar a jogar).
@@ -211,7 +275,8 @@ func show_hint(text: String, secs := 6.0) -> void:
 
 
 ## Ícone de cada poção conforme o tamanho equipado (média = arte original).
-const POTION_ICON := {"Q": "pocao_vermelha", "E": "pocao_azul"}
+const POTION_ICON := {"Q": "frasco_vermelha", "E": "frasco_azul"}
+var _potion_full := {}  ## slot -> textura do frasco cheio (o ícone mostra o vazio enquanto recarrega)
 var _potion_shown := {}
 var _was_cooling := {"Q": false, "E": false}
 
@@ -219,14 +284,16 @@ var _was_cooling := {"Q": false, "E": false}
 func _update_potion_icons() -> void:
 	for slot in POTION_ICON:
 		var size: String = _player.potion_size[slot]
-		if _potion_shown.get(slot, "") != size:
-			_potion_shown[slot] = size
-			var suf := "" if size == "media" else "_" + size
-			set_icon(slot, load(DIR + POTION_ICON[slot] + suf + ".png"))
-		# frasco escuro enquanto recarrega; brilho rápido quando enche
 		var cooling: bool = _player.potion_cd[slot] > 0.0
+		var estado := "%s_%s" % [size, cooling]
+		if _potion_shown.get(slot, "") != estado:
+			_potion_shown[slot] = estado
+			var base: String = DIR + POTION_ICON[slot] + "_" + size
+			_potion_full[slot] = load(base + ".png")
+			# recarregando: frasco vazio no fundo e o líquido sobe por cima (_draw_potion_fill)
+			set_icon(slot, load(base + "_vazio.png") if cooling else _potion_full[slot])
 		if cooling:
-			_icons[slot].modulate = Color(0.25, 0.25, 0.3)
+			_icons[slot].modulate = Color.WHITE
 		elif _was_cooling[slot]:
 			_icons[slot].modulate = Color(2.2, 2.2, 2.2)
 			create_tween().tween_property(_icons[slot], "modulate", Color.WHITE, 0.35)
@@ -248,8 +315,8 @@ func _input(event: InputEvent) -> void:
 	var pad := event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5)
 	if not pad and not (event is InputEventKey or event is InputEventMouseButton):
 		return
-	for slot in _labels:
-		_labels[slot].text = PAD_NAMES.get(slot, slot) if pad else slot
+	for slot in _labels:  # no controle, Q/E viram LB/RB: por ora só some a letra do teclado
+		_labels[slot].visible = not (pad and slot in PAD_NAMES)
 
 
 func _draw_cooldowns() -> void:
@@ -281,7 +348,7 @@ func _draw_cooldowns() -> void:
 ## Poção recarregando: a parte de baixo do frasco aparece colorida e sobe até encher.
 func _draw_potion_fill(slot: String, f: float) -> void:
 	var icon: TextureRect = _icons[slot]
-	var tex := icon.texture
+	var tex: Texture2D = _potion_full.get(slot)
 	if tex == null:
 		return
 	var ts := tex.get_size()
@@ -293,21 +360,17 @@ func _draw_potion_fill(slot: String, f: float) -> void:
 	_cd_layer.draw_texture_rect_region(tex, Rect2(origin + src.position, src.size), src)
 
 
+## Letras das teclas em pixel art (5×7) na faixa de madeira logo abaixo de cada slot.
+## No controle (LB/RB) volta a usar texto, pois não há glifo desenhado para isso.
 func _key_labels(root: Control) -> void:
-	var font: Font = load("res://assets/fonts/PixelOperator-Bold.ttf")
 	for slot in ["1", "2", "3", "4", "Q", "E"]:
 		var r: Rect2 = SLOTS[slot]
-		var l := Label.new()
-		l.text = slot
-		l.add_theme_font_override("font", font)
-		l.add_theme_font_size_override("font_size", 8)
-		l.add_theme_constant_override("outline_size", 2)
-		l.add_theme_color_override("font_outline_color", Color.BLACK)
-		l.add_theme_color_override("font_color", Color(1, 0.93, 0.7))
-		l.position = BAR_POS + (r.position + Vector2(2, -1) if slot in ["Q", "E"] else r.end - Vector2(7, 11))
-		_labels[slot] = l
-		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		root.add_child(l)
+		var t := TextureRect.new()
+		t.texture = load("res://assets/ui/hud/teclas/%s.png" % slot)
+		t.position = BAR_POS + Vector2(roundf(r.get_center().x - 2.5), 40)
+		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_labels[slot] = t
+		root.add_child(t)
 
 
 func _sprite(parent: Node, name: String, pos: Vector2) -> TextureRect:

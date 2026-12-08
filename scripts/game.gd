@@ -6,10 +6,69 @@ static var batalha_patio_feita := false  ## luta do prólogo no pátio já venci
 static var patio_reconstruido := false  ## depois que a vila é reconstruída, a destruição some
 static var spawn := ""  ## ponto do mapa de destino onde o jogador aparece
 ## Progressão do herói (GDD, Progressão): dura entre mapas; ainda sem salvamento em disco.
+## Nome escolhido pelo jogador (ainda sem tela de criação; aparece no topo da ficha).
+const NOME_MAX := 9  ## cabe centralizado no estandarte da ficha
+static var nome_jogador := "Ramon"
 static var level := 1
 const SKILL_LEVEL := 2  ## nível em que o botão direito (habilidade) é liberado
 static var skill_unlocked := false  ## o jogador já viu a janela de desbloqueio
 static var dica_controles_vista := false
+## Pontos de atributo e de habilidade: 1 de cada por nível a partir do nível 3 (GDD, Progressão).
+const POINTS_FROM_LEVEL := 3
+## Ganho por ponto de atributo.
+const ATTR_GAIN := {"forca": 0.03, "destreza": 0.02, "vitalidade": 0.05, "velocidade": 0.02}
+static var attrs := {"forca": 0, "destreza": 0, "vitalidade": 0, "velocidade": 0}
+## Modificadores da habilidade: [ganho próprio, efeito colateral, atributo afetado pelo colateral].
+const SKILL_MOD := {
+	"dano": [0.10, -0.04, "alcance"],
+	"alcance": [0.08, -0.03, "dano"],
+	"recarga": [-0.08, 0.05, "custo"],
+	"custo": [-0.08, 0.05, "recarga"],
+}
+const SKILL_MAX_RANK := 5  ## pontos no total por habilidade
+static var skill_ranks := {}  ## classe -> {"dano", "alcance", "recarga", "custo"}
+
+
+static func points_earned() -> int:
+	return maxi(0, level - POINTS_FROM_LEVEL + 1)
+
+
+static func attr_points() -> int:
+	var spent := 0
+	for k in attrs:
+		spent += attrs[k]
+	return points_earned() - spent
+
+
+static func ranks_of(cls: String) -> Dictionary:
+	if not skill_ranks.has(cls):
+		skill_ranks[cls] = {"dano": 0, "alcance": 0, "recarga": 0, "custo": 0}
+	return skill_ranks[cls]
+
+
+static func skill_points() -> int:
+	var spent := 0
+	for c in skill_ranks:
+		for k in skill_ranks[c]:
+			spent += skill_ranks[c][k]
+	return points_earned() - spent
+
+
+## Multiplicador final de cada parâmetro da habilidade (1.0 = sem mudança).
+static func skill_factor(cls: String, what: String) -> float:
+	var r := ranks_of(cls)
+	var f := 1.0
+	for k in SKILL_MOD:
+		var m: Array = SKILL_MOD[k]
+		if k == what:
+			f += m[0] * r[k]
+		elif m[2] == what:
+			f += m[1] * r[k]
+	return maxf(f, 0.2)
+
+
+static func attr_factor(a: String) -> float:
+	return 1.0 + ATTR_GAIN[a] * attrs[a]
 static var xp := 0
 const MAX_LEVEL := 30
 const LIFE_GROWTH := 1.17  ## vida = base × 1,17^(nível − 1)
