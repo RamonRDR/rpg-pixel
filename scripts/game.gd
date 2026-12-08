@@ -2,6 +2,7 @@ class_name Game
 ## Estado global do jogo: progresso da história e troca de mapas.
 
 static var prologo_feito := false
+static var batalha_patio_feita := false  ## luta do prólogo no pátio já vencida
 static var patio_reconstruido := false  ## depois que a vila é reconstruída, a destruição some
 static var spawn := ""  ## ponto do mapa de destino onde o jogador aparece
 ## Progressão do herói (GDD, Progressão): dura entre mapas; ainda sem salvamento em disco.

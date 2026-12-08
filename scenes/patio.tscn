@@ -6,3 +6,4 @@
 script = ExtResource("1")
 map_path = "res://maps/main_map/maps/patio_32.tmx"
 place = "Pátio Interno"
+batalha_prologo = true
