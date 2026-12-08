@@ -93,11 +93,11 @@
     "south-west"
    ],
    "frames": {
-    "south": 8,
+    "south": 9,
     "south-east": 8,
     "east": 8,
     "north-east": 8,
-    "north": 8,
+    "north": 9,
     "north-west": 8,
     "west": 8,
     "south-west": 8

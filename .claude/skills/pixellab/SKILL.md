@@ -116,3 +116,9 @@ O pixflux com rascunho acertou forma/cor mas ficou chapado e FEIO, fora do estil
 - Estábulo = objeto b7e29e13 com portão central recortado (`maps/teste_quartel/estabulo_G4.png`) + casinha do cavalariço 6bc48dbb, separados com espaço.
 - Torre do Merlin: 7 tentativas com map object só por texto falharam (cor, ângulo, porta, grama). Próximo passo = receita acima.
 - Reprovados: Pro Flash/edição que destoou do estilo, recolorir granulado, ampliar/reduzir pixel art, building kit.
+
+## Receitas de animação v3 que funcionaram (08/12/2026)
+- **Um texto por direção** (`direction_prompts`, as 8 chaves): diga para onde o personagem olha e para onde o golpe/flecha vai em palavras de tela ("down-left", "toward the viewer", "away from the viewer"). Resolveu flecha saindo para o lado errado e personagem virando para a câmera.
+- Sempre terminar com "No sparks, no glow, no light effects" — mesmo assim às vezes vêm faíscas; limpar com `tools/limpa_efeitos.py` (apaga pixels soltos do corpo; `--corda` pinta a corda do arco de branco).
+- Giro de 360°: gerar só a vista sul (12 quadros, 2 gerações) e usar em todas as direções.
+- Ao refazer uma direção num grupo existente, o ZIP traz as duas versões (`north-<id>`); a nova é a que não aparece no `get_character` antigo.
