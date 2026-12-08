@@ -30,7 +30,7 @@ func _ready() -> void:
 	if "--autotest" in OS.get_cmdline_user_args():
 		add_child(load("res://tests/autotest.gd").new())
 	else:
-		_spawn_wave()
+		_spawn_skirmish()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -47,9 +47,21 @@ func _spawn_wave() -> void:
 	_update_info()
 
 
+## Começo da cena: 2 guardas de Lyonesse já lutando contra 3 soldados de Brannoch, à frente.
+func _spawn_skirmish() -> void:
+	_wave += 1
+	var front := player.global_position + Vector2(170, 0)
+	for o in [Vector2(-25, -20), Vector2(-25, 25)]:
+		spawn_enemy("guarda_lyonesse", front + o)
+	for o in [Vector2(25, -30), Vector2(25, 15), Vector2(70, 0)]:
+		spawn_enemy("soldado_brannoch", front + o)
+	_update_info()
+
+
 func spawn_enemy(kind: String, pos: Vector2) -> Enemy:
 	var e := Enemy.create(kind, pos, player)
-	e.died.connect(_on_enemy_died)
+	if e.team == "brannoch":
+		e.died.connect(_on_enemy_died)
 	entities.add_child(e)
 	return e
 

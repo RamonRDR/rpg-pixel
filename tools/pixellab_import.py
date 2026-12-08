@@ -18,11 +18,14 @@ ORDER = ["south", "south-east", "east", "north-east", "north", "north-west", "we
 # prioridade sobre o ataque antigo).
 ANIMS = {
     "idle": (["breathing_idle"], 5, True),
-    "walk": (["walking"], 10, True),
-    "attack": (["attack_skel", "attack"], 12, False),
+    "walk": (["walking", "andar"], 10, True),
+    "attack": (["attack_skel", "attack", "golpe_cima"], 12, False),
+    "attack2": (["estocada_v2", "estocada"], 12, False),
+    "block": (["defesa_escudo_v2"], 12, False),
+    "hurt": (["dano"], 12, False),
     "sacar": (["sacar"], 14, False),
     "atirar": (["atirar"], 16, False),
-    "death": (["death", "falling_backward", "falling_back_death"], 10, False),
+    "death": (["death", "falling_backward", "falling_back_death", "morte"], 10, False),
 }
 
 
@@ -57,10 +60,17 @@ def main():
         if forced:
             folders = [forced]
         folder = next((f for f in folders if f in available), None)
-        if folder is None:
+        if folder is None and anim == "idle":
+            # sem idle gerado: um quadro parado por direção, tirado das rotações
+            dirs = [d for d in ORDER if os.path.exists(os.path.join(state, "rotations", d + ".png"))]
+            frames = {d: [os.path.join(state, "rotations", d + ".png")] for d in dirs}
+            folder = "rotations"
+        elif folder is None:
             continue
-        dirs = [d for d in ORDER if glob.glob(os.path.join(anim_root, folder, d, "*.png"))]
-        frames = {d: sorted(glob.glob(os.path.join(anim_root, folder, d, "*.png"))) for d in dirs}
+        else:
+            dirs = [d for d in ORDER if glob.glob(os.path.join(anim_root, folder, d, "*.png"))]
+            frames = {d: sorted(glob.glob(os.path.join(anim_root, folder, d, "*.png")))
+                      for d in dirs}
         # Espelhos: direções que saíram erradas no PixelLab usam outra direção
         # invertida na horizontal (ver tools/import_overrides.json).
         mirror = OVERRIDES.get(name, {}).get(anim, {}).get("mirror", {})

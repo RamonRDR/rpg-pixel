@@ -12,6 +12,7 @@ var max_distance := 150.0
 var damage := 0
 var impact := ""
 var area := 0.0  ## > 0: explode em área no fim (dano em todos dentro do raio)
+var source: Node = null  ## quem disparou (NPC: dano reduzido contra NPC)
 var team := "player"  ## "player" acerta grupo "enemies"; "enemy" acerta grupo "player"
 
 var _travelled := 0.0
@@ -46,7 +47,7 @@ func _physics_process(delta: float) -> void:
 			continue
 		if Combat.body_center(t).distance_to(global_position) <= HIT_RADIUS:
 			if area <= 0.0:
-				t.take_damage(damage, direction)
+				t.take_damage(damage, direction, source)
 			_finish()
 			return
 	if _travelled >= max_distance:
@@ -62,5 +63,5 @@ func _finish() -> void:
 		var group := "enemies" if team == "player" else "player"
 		for t in get_tree().get_nodes_in_group(group):
 			if not t.is_dead() and Combat.body_center(t).distance_to(global_position) <= area:
-				t.take_damage(damage, (Combat.body_center(t) - global_position).normalized())
+				t.take_damage(damage, (Combat.body_center(t) - global_position).normalized(), source)
 	queue_free()
