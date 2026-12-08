@@ -33,7 +33,10 @@ var resource_kind := "mana"
 var _res_cfg := {}
 var _combat_timer := 0.0
 ## Habilidade do botão direito (classes.json "skill"): giro, explosão ou disparo triplo.
-var skill := {}
+var skill := {}  ## habilidade já com os modificadores aplicados
+var skill_base := {}
+var class_key := ""
+signal stats_changed
 var _skill_cd := 0.0
 var _charging := false
 var _charge := 0.0
@@ -104,7 +107,7 @@ func _apply_character() -> void:
 	_sprite.sprite_frames = c["frames"]
 	_offsets = c["offsets"]
 	stats = _class_of(path.get_file())
-	max_life = int(round(float(stats.get("life", 100)) * pow(Game.LIFE_GROWTH, Game.level - 1)))
+	max_life = int(round(float(stats.get("life", 100)) * pow(Game.LIFE_GROWTH, Game.level - 1) * Game.attr_factor("vitalidade")))
 	life = max_life
 	health_changed.emit(life, max_life)
 	_res_cfg = stats.get("resource", {"type": "mana", "max": 100, "start": 100, "regen": 0})
@@ -112,7 +115,8 @@ func _apply_character() -> void:
 	max_resource = int(_res_cfg["max"])
 	resource = float(_res_cfg["start"])
 	_emit_resource()
-	skill = stats.get("skill", {})
+	skill_base = stats.get("skill", {})
+	refresh_skill()
 	_skill_cd = 0.0
 	_charging = false
 	_since_last_shot = 99.0
@@ -124,6 +128,7 @@ func _class_of(character: String) -> Dictionary:
 		if key.begins_with("_"):
 			continue
 		if character in _classes[key]["characters"]:
+			class_key = key
 			return _classes[key]
 	return {}
 
@@ -223,7 +228,7 @@ func _read_aim_input() -> void:
 
 
 func _free_move(input: Vector2, moving: bool) -> void:
-	velocity = input * speed * (2.5 if Input.is_action_pressed("run") else 1.0)  # Shift / L3 = correr
+	velocity = input * speed * Game.attr_factor("velocidade") * (2.5 if Input.is_action_pressed("run") else 1.0)  # Shift / L3 = correr
 	if moving:
 		facing = SpriteLoader.direction_from_vector(input)
 		_play("walk")
@@ -246,7 +251,7 @@ func _act_on_target(input: Vector2, moving: bool) -> void:
 			_start_attack(true)
 		return
 	if not in_range:
-		velocity = to.normalized() * speed
+		velocity = to.normalized() * speed * Game.attr_factor("velocidade")
 		facing = SpriteLoader.direction_from_vector(to)
 		_play("walk")
 		return
@@ -288,9 +293,41 @@ func _nearest_enemy_in_range() -> Enemy:
 	return best
 
 
+## Intervalo entre ataques básicos (destreza deixa mais rápido).
+func attack_interval() -> float:
+	return float(stats.get("interval", 1.0)) / Game.attr_factor("destreza")
+
+
+## Recalcula a habilidade com os pontos de modificador da classe (tela de Habilidades).
+func refresh_skill() -> void:
+	skill = skill_base.duplicate()
+	if skill.is_empty():
+		return
+	var dano := Game.skill_factor(class_key, "dano")
+	skill["mult"] = float(skill_base["mult"]) * dano
+	if skill_base.has("mult_max"):
+		skill["mult_max"] = float(skill_base["mult_max"]) * dano
+	var alcance := Game.skill_factor(class_key, "alcance")
+	if skill_base.has("radius"):
+		skill["radius"] = float(skill_base["radius"]) * alcance
+	skill["range_mult"] = alcance
+	skill["cooldown"] = float(skill_base.get("cooldown", 1.0)) * Game.skill_factor(class_key, "recarga")
+	skill["cost"] = float(skill_base.get("cost", 0)) * Game.skill_factor(class_key, "custo")
+
+
+## Atributos mudaram (tela de Atributos): vida máxima acompanha a vitalidade.
+func refresh_stats() -> void:
+	var old := max_life
+	max_life = int(round(float(stats.get("life", 100)) * pow(Game.LIFE_GROWTH, Game.level - 1) * Game.attr_factor("vitalidade")))
+	life = mini(life + maxi(max_life - old, 0), max_life)
+	health_changed.emit(life, max_life)
+	refresh_skill()
+	stats_changed.emit()
+
+
 ## Dano do ataque básico no nível atual.
 func damage() -> int:
-	return int(round(float(stats.get("damage", 0)) * pow(Game.DAMAGE_GROWTH, Game.level - 1)))
+	return int(round(float(stats.get("damage", 0)) * pow(Game.DAMAGE_GROWTH, Game.level - 1) * Game.attr_factor("forca")))
 
 
 ## XP de um inimigo derrotado; sobe de nível quantas vezes couber (vida enche, atributos crescem).
@@ -305,7 +342,7 @@ func gain_xp(amount: int, from_pos: Vector2) -> void:
 		Game.level += 1
 		leveled = true
 	if leveled:
-		max_life = int(round(float(stats.get("life", 100)) * pow(Game.LIFE_GROWTH, Game.level - 1)))
+		max_life = int(round(float(stats.get("life", 100)) * pow(Game.LIFE_GROWTH, Game.level - 1) * Game.attr_factor("vitalidade")))
 		life = max_life
 		health_changed.emit(life, max_life)
 		_level_up_text()
@@ -424,7 +461,7 @@ func potion_fraction(slot: String) -> float:
 
 ## Quanto falta da recarga do ataque (1 = acabou de atacar, 0 = pronto); usado pela HUD.
 func cooldown_fraction() -> float:
-	return clampf(_cooldown / float(stats.get("interval", 1.0)), 0.0, 1.0)
+	return clampf(_cooldown / attack_interval(), 0.0, 1.0)
 
 
 ## quick = tiro durante o movimento: sem "sacar" e com o gesto acelerado para
@@ -432,7 +469,7 @@ func cooldown_fraction() -> float:
 func _start_attack(quick := false) -> void:
 	attacking = true
 	_released = false
-	_cooldown = stats.get("interval", 1.0)
+	_cooldown = attack_interval()
 	# Arqueiro: "sacar" (pega a flecha da aljava) só no primeiro tiro ou após uma pausa.
 	if not quick and stats.has("draw") and _since_last_shot > stats.get("draw_reset", 1.5):
 		_play(stats["draw"], true)
@@ -504,7 +541,7 @@ func _release_skill(pend: Dictionary, hand: Vector2, dir: Vector2, world: Node) 
 			_spin(dmg, world)
 		"blast":
 			var p := Projectile.create(stats["projectile"], dir, stats.get("projectile_speed", 300.0),
-				stats.get("range", 150.0), dmg, stats.get("impact", ""), "player")
+				stats.get("range", 150.0) * float(skill.get("range_mult", 1.0)), dmg, stats.get("impact", ""), "player")
 			p.area = float(skill.get("radius", 40))
 			p.scale = Vector2.ONE * 2.0
 			p.global_position = hand + dir * 14.0
@@ -514,7 +551,7 @@ func _release_skill(pend: Dictionary, hand: Vector2, dir: Vector2, world: Node) 
 			for a in [-spread, 0.0, spread]:
 				var d := dir.rotated(a)
 				var p := Projectile.create(stats["projectile"], d, stats.get("projectile_speed", 300.0),
-					stats.get("range", 150.0), dmg, stats.get("impact", ""), "player")
+					stats.get("range", 150.0) * float(skill.get("range_mult", 1.0)), dmg, stats.get("impact", ""), "player")
 				p.global_position = hand + d * 14.0
 				world.add_child(p)
 

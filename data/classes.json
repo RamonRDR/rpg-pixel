@@ -1,7 +1,8 @@
 {
  "_doc": "Equilíbrio inicial das classes (nível 1). Alcance em px na tela base 640x360 (1 corpo ~ 56 px). Ajuste à vontade jogando. Ver documento de design: Papel e equilíbrio das classes. resource: recurso da classe (GDD, Recursos das classes); regen por segundo (negativo = esvazia fora de combate após idle_delay s); on_hit/on_hurt = ganho ao causar/receber dano. skill: habilidade do botão direito; mult = multiplicador do dano básico por alvo (mago: mult a mult_max segurando por charge s), cost = recurso gasto, cooldown em s.",
  "guerreiro": {
-  "characters": ["viking", "viking_mulher"],
+  "characters": ["viking", "viking_mulher"], "name": "Viking",
+  "tree": [{"name": "Machadinha arremessada", "icon": "skill_machadinha", "tier": 2, "level": 5}, {"name": "Fúria", "icon": "skill_furia", "tier": 2, "level": 8}, {"name": "?", "tier": 3, "level": 12}],
   "life": 100, "damage": 100, "interval": 1.2, "range": 40,
   "attack": "attack", "release_frame": 4,
   "trail": "rastro_machado",
@@ -9,7 +10,8 @@
   "skill": {"name": "Giro de machado", "desc": "Gira com o machado e acerta todos os inimigos à sua volta.", "kind": "spin", "mult": 1.5, "cost": 30, "cooldown": 4.0, "radius": 56}
  },
  "mago": {
-  "characters": ["mago", "maga"],
+  "characters": ["mago", "maga"], "name": "Mago",
+  "tree": [{"name": "Meteoro", "icon": "skill_meteoro", "tier": 2, "level": 5}, {"name": "Escudo arcano", "icon": "skill_escudo_arcano", "tier": 2, "level": 8}, {"name": "?", "tier": 3, "level": 12}],
   "life": 50, "damage": 75, "interval": 0.9, "range": 150,
   "attack": "attack", "release_frame": 4,
   "projectile": "magia_orbe", "projectile_speed": 220, "impact": "magia_impacto",
@@ -17,7 +19,8 @@
   "skill": {"name": "Explosão arcana", "desc": "Segure o botão para carregar e solte uma explosão que atinge todos na área. Quanto mais carregar, mais dano.", "kind": "blast", "mult": 1.3, "mult_max": 2.6, "charge": 1.5, "cost": 25, "cooldown": 3.0, "radius": 40}
  },
  "arqueiro": {
-  "characters": ["arqueiro", "arqueira"],
+  "characters": ["arqueiro", "arqueira"], "name": "Arqueiro",
+  "tree": [{"name": "Chuva de flechas", "icon": "skill_chuva_flechas", "tier": 2, "level": 5}, {"name": "Armadilha", "icon": "skill_armadilha", "tier": 2, "level": 8}, {"name": "?", "tier": 3, "level": 12}],
   "life": 60, "damage": 40, "interval": 0.5, "range": 170,
   "attack": "atirar", "release_frame": 6,
   "projectile": "flecha", "projectile_speed": 320,
