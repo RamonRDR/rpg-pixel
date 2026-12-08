@@ -510,20 +510,30 @@ func _spin(dmg: int, world: Node) -> void:
 	var dirs := ["south", "south-west", "west", "north-west", "north", "north-east", "east", "south-east"]
 	var start := dirs.find(facing)
 	var hand := Vector2(0, -HAND_HEIGHT)
-	for i in 8:
-		var f: String = dirs[(start + i) % 8]
-		facing = f
-		_play("idle", true)
-		var v := SpriteLoader.vector_from_direction(f)
-		Effects.spawn(world, stats.get("trail", "rastro_machado"), global_position + hand + v * 22.0, v.angle())
-		await get_tree().create_timer(0.045).timeout
-	facing = dirs[start]
+	if _offsets.has("spin"):
+		# giro do PixelLab: uma volta inteira vista de frente, serve para qualquer direção
+		facing = "south"
+		_play("spin", true)
+		var dur := _sprite.sprite_frames.get_frame_count("spin_south") / _sprite.sprite_frames.get_animation_speed("spin_south")
+		await get_tree().create_timer(dur * 0.45).timeout  # o golpe acerta no meio da volta
+	else:
+		# sem animação própria: troca as 8 direções rapidamente
+		for i in 8:
+			var f: String = dirs[(start + i) % 8]
+			facing = f
+			_play("idle", true)
+			var v := SpriteLoader.vector_from_direction(f)
+			Effects.spawn(world, stats.get("trail", "rastro_machado"), global_position + hand + v * 22.0, v.angle())
+			await get_tree().create_timer(0.045).timeout
 	var radius := float(skill.get("radius", 56))
 	for e in get_tree().get_nodes_in_group("enemies"):
 		var to: Vector2 = e.global_position - global_position
 		if not e.is_dead() and to.length() <= radius:
 			e.take_damage(dmg, to.normalized())
 			gain_resource(_res_cfg.get("on_hit", 0))
+	if _anim == "spin" and _sprite.is_playing():
+		await _sprite.animation_finished
+	facing = dirs[start]
 	_spinning = false
 	attacking = false
 	_play("idle", true)
