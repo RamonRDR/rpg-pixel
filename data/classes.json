@@ -7,7 +7,7 @@
   "attack": "attack", "release_frame": 4,
   "trail": "rastro_machado",
   "resource": {"type": "raiva", "max": 100, "start": 0, "regen": -4, "on_hit": 12, "on_hurt": 6, "idle_delay": 4},
-  "skill": {"name": "Giro de machado", "desc": "Gira com o machado e acerta todos os inimigos à sua volta.", "kind": "spin", "mult": 1.5, "cost": 30, "cooldown": 4.0, "radius": 56}
+  "skill": {"name": "Giro de machado", "desc": "Gira com o machado num redemoinho: acerta todos à sua volta e os joga para longe.", "kind": "spin", "mult": 1.5, "cost": 30, "cooldown": 4.0, "radius": 56, "push": 260, "stun": 0.4}
  },
  "mago": {
   "characters": ["mago", "maga"], "name": "Mago",

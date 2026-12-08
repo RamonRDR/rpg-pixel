@@ -564,6 +564,7 @@ func _spin(dmg: int, world: Node) -> void:
 	var dirs := ["south", "south-west", "west", "north-west", "north", "north-east", "east", "south-east"]
 	var start := dirs.find(facing)
 	var hand := Vector2(0, -HAND_HEIGHT)
+	Redemoinho.criar(self, float(skill.get("radius", 56)))
 	if _offsets.has("spin"):
 		# giro do PixelLab: uma volta inteira vista de frente, serve para qualquer direção
 		facing = "south"
@@ -584,6 +585,7 @@ func _spin(dmg: int, world: Node) -> void:
 		var to: Vector2 = e.global_position - global_position
 		if not e.is_dead() and to.length() <= radius:
 			e.take_damage(dmg, to.normalized())
+			e.shove(to if to.length() > 1.0 else Vector2.RIGHT.rotated(randf() * TAU), float(skill.get("push", 0)), float(skill.get("stun", 0)))
 			gain_resource(_res_cfg.get("on_hit", 0))
 	if _anim == "spin" and _sprite.is_playing():
 		await _sprite.animation_finished
