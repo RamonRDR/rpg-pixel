@@ -63,11 +63,14 @@ func _ready() -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if not (e is InputEventKey and e.pressed and not e.echo):
 		return
-	match e.keycode:
-		KEY_C: alternar("skill")
-		KEY_V: alternar("attr")
-		KEY_ESCAPE: fechar()
-		_: return
+	if e.is_action_pressed("abrir_habilidades"):
+		alternar("skill")
+	elif e.is_action_pressed("abrir_atributos"):
+		alternar("attr")
+	elif e.keycode == KEY_ESCAPE:
+		fechar()
+	else:
+		return
 	get_viewport().set_input_as_handled()
 
 

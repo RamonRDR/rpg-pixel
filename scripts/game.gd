@@ -155,3 +155,25 @@ static func travel(destino: String) -> void:
 	t2.tween_property(fade, "color:a", 0.0, FADE)
 	await t2.finished
 	layer.queue_free()
+
+
+## Ações configuráveis das telas do personagem (padrão V e C). Criadas aqui para
+## não depender do project.godot; o menu de configurações pode trocar a tecla.
+static func garantir_teclas() -> void:
+	for par in [["abrir_atributos", KEY_V], ["abrir_habilidades", KEY_C]]:
+		if InputMap.has_action(par[0]):
+			continue
+		InputMap.add_action(par[0])
+		var ev := InputEventKey.new()
+		ev.physical_keycode = par[1]
+		InputMap.action_add_event(par[0], ev)
+
+
+## Nome da tecla ligada à ação (ex.: "V"), para mostrar nos avisos.
+static func tecla(acao: String) -> String:
+	garantir_teclas()
+	for ev in InputMap.action_get_events(acao):
+		if ev is InputEventKey:
+			var k: Key = ev.physical_keycode if ev.physical_keycode != KEY_NONE else ev.keycode
+			return OS.get_keycode_string(k)
+	return "?"
