@@ -23,6 +23,7 @@ ANIMS = {
     "attack2": (["estocada_v2", "estocada"], 12, False),
     "block": (["defesa_escudo_v2"], 12, False),
     "hurt": (["dano"], 12, False),
+    "spin": (["giro"], 20, False),  # giro de 360° (só vista sul; serve para todas as direções)
     "sacar": (["sacar"], 14, False),
     "atirar": (["atirar"], 16, False),
     "death": (["death", "falling_backward", "falling_back_death", "morte"], 10, False),

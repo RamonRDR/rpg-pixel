@@ -113,6 +113,26 @@
     77
    ],
    "source_folder": "attack_skel"
+  },
+  "spin": {
+   "sheet": "sheets/spin.png",
+   "rows": [
+    "south"
+   ],
+   "frames": {
+    "south": 13
+   },
+   "frame_size": [
+    84,
+    84
+   ],
+   "fps": 20,
+   "loop": false,
+   "pivot": [
+    42,
+    71
+   ],
+   "source_folder": "giro"
   }
  }
 }
