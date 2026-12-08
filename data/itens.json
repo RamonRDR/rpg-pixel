@@ -1,0 +1,8 @@
+{
+	"pocao_vida_pequena": {"nome": "Poção de vida pequena", "desc": "Recupera 20% da vida. Recarga de 3 s.", "icone": "res://assets/ui/hud/frasco_vermelha_pequena.png", "valor": 5},
+	"pocao_vida_media": {"nome": "Poção de vida média", "desc": "Recupera 40% da vida. Recarga de 5 s.", "icone": "res://assets/ui/hud/frasco_vermelha_media.png", "valor": 12},
+	"pocao_vida_grande": {"nome": "Poção de vida grande", "desc": "Recupera 70% da vida. Recarga de 8 s.", "icone": "res://assets/ui/hud/frasco_vermelha_grande.png", "valor": 25},
+	"pocao_mana_pequena": {"nome": "Poção de mana pequena", "desc": "Recupera 20% da mana. Recarga de 3 s.", "icone": "res://assets/ui/hud/frasco_azul_pequena.png", "valor": 5},
+	"pocao_mana_media": {"nome": "Poção de mana média", "desc": "Recupera 40% da mana. Recarga de 5 s.", "icone": "res://assets/ui/hud/frasco_azul_media.png", "valor": 12},
+	"pocao_mana_grande": {"nome": "Poção de mana grande", "desc": "Recupera 70% da mana. Recarga de 8 s.", "icone": "res://assets/ui/hud/frasco_azul_grande.png", "valor": 25}
+}

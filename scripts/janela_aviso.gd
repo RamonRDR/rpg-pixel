@@ -55,6 +55,20 @@ static func mostrar_pontos(pai: Node, nivel: int) -> JanelaAviso:
 	return j
 
 
+## Card ilustrado: o herói ganhou a mochila (Sir Bors, depois da batalha do pátio).
+static func mostrar_mochila(pai: Node) -> JanelaAviso:
+	var j := JanelaAviso.new()
+	pai.add_child(j)
+	var c := j._card("card_mochila")
+	j._texto(c, "Nova: Mochila", Rect2(74, 26, 300, 22), Color("ffe08a"))
+	j._texto(c, Game.tecla("abrir_mochila"), Rect2(39, 72, 26, 26), Color("2a1a0e"), HORIZONTAL_ALIGNMENT_CENTER, false)
+	j._texto(c, "Abre a Mochila", Rect2(80, 66, 330, 18), Color("ffe08a"), HORIZONTAL_ALIGNMENT_LEFT)
+	j._texto(c, "Guarde os itens e venda por moedas.", Rect2(80, 86, 330, 18), Color(1, 0.95, 0.85), HORIZONTAL_ALIGNMENT_LEFT)
+	j._texto(c, "Inimigos deixam moedas e itens: clique.", Rect2(80, 130, 340, 20), Color(1, 0.95, 0.85), HORIZONTAL_ALIGNMENT_LEFT)
+	j._ok(c, Rect2(162, 160, 124, 30))
+	return j
+
+
 func _card(nome: String) -> TextureRect:
 	layer = 20
 	process_mode = Node.PROCESS_MODE_ALWAYS

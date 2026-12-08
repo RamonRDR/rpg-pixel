@@ -136,5 +136,8 @@ func _vitoria() -> void:
 	await get_tree().create_timer(1.0).timeout
 	await mapa.dialogue.say(BORS[0], BORS[1], "O pátio é nosso! Bom trabalho. Mas isto foi só a vanguarda...")
 	await mapa.dialogue.say(BORS[0], BORS[1], "Reforcem os portões. Precisamos descobrir por que Brannoch nos traiu.")
+	await mapa.dialogue.say(BORS[0], BORS[1], "E leve esta mochila. Recolha o que os invasores deixaram: vai precisar.")
 	mapa.dialogue.close()
+	Game.tem_mochila = true
+	await JanelaAviso.mostrar_mochila(mapa).fechada
 	_info.visible = false

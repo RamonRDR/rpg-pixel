@@ -328,6 +328,8 @@ func _die() -> void:
 	# XP só se o jogador participou (causou dano)
 	if _hit_by_player and player and is_instance_valid(player) and player.has_method("gain_xp"):
 		player.gain_xp(int(stats.get("xp", 0)), global_position)
+		if stats.has("loot"):
+			Loot.soltar(get_parent(), global_position, stats["loot"])
 	_play("death", true)
 	died.emit(self)
 
