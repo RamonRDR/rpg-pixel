@@ -11,6 +11,7 @@ var speed := 300.0
 var max_distance := 150.0
 var damage := 0
 var impact := ""
+var area := 0.0  ## > 0: explode em área no fim (dano em todos dentro do raio)
 var team := "player"  ## "player" acerta grupo "enemies"; "enemy" acerta grupo "player"
 
 var _travelled := 0.0
@@ -44,7 +45,8 @@ func _physics_process(delta: float) -> void:
 		if t.is_dead():
 			continue
 		if Combat.body_center(t).distance_to(global_position) <= HIT_RADIUS:
-			t.take_damage(damage, direction)
+			if area <= 0.0:
+				t.take_damage(damage, direction)
 			_finish()
 			return
 	if _travelled >= max_distance:
@@ -53,5 +55,12 @@ func _physics_process(delta: float) -> void:
 
 func _finish() -> void:
 	if impact != "":
-		Effects.spawn(get_parent(), impact, position)
+		var fx := Effects.spawn(get_parent(), impact, position)
+		if area > 0.0 and fx:
+			fx.scale = Vector2.ONE * 2.0
+	if area > 0.0:
+		var group := "enemies" if team == "player" else "player"
+		for t in get_tree().get_nodes_in_group(group):
+			if not t.is_dead() and Combat.body_center(t).distance_to(global_position) <= area:
+				t.take_damage(damage, (Combat.body_center(t) - global_position).normalized())
 	queue_free()

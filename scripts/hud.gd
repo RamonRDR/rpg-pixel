@@ -10,11 +10,15 @@ const LIQUID_SHADER := """
 shader_type canvas_item;
 uniform float fill : hint_range(0.0, 1.0) = 1.0;
 uniform float radius = 0.5;
+uniform vec3 tint = vec3(1.0);
+uniform float recolor = 0.0;
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
 	if (UV.y < 1.0 - fill || distance(UV, vec2(0.5)) > radius) {
 		c.a = 0.0;
 	}
+	float lum = dot(c.rgb, vec3(0.3, 0.45, 0.25));
+	c.rgb = mix(c.rgb, clamp(vec3(lum) * tint * 2.2, 0.0, 1.0), recolor);
 	COLOR = c;
 }
 """
@@ -40,6 +44,7 @@ var _cooldowns := {}  ## nome do slot -> fração restante (0 = pronto)
 var _cd_layer: Control
 var _icons := {}  ## nome do slot -> TextureRect
 var _player: Player
+var _level_label := Label.new()
 var _labels := {}  ## slot -> Label
 const PAD_NAMES := {"Q": "LB", "E": "RB"}  ## atalhos 1-4 ainda sem botão no controle
 
@@ -76,6 +81,19 @@ func _ready() -> void:
 	_cd_layer.draw.connect(_draw_cooldowns)
 	root.add_child(_cd_layer)
 	_key_labels(root)
+	# nível no aro pequeno da esfera da direita (fundo laranja cheio)
+	_fury_mat.set_shader_parameter("fill", 1.0)
+	_level_label.add_theme_font_override("font", load("res://assets/fonts/PixelOperator-Bold.ttf"))
+	_level_label.add_theme_font_size_override("font_size", 16)
+	_level_label.add_theme_constant_override("outline_size", 3)
+	_level_label.add_theme_color_override("font_outline_color", Color(0.2, 0.08, 0))
+	_level_label.add_theme_color_override("font_color", Color(1, 0.95, 0.75))
+	_level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_level_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_level_label.size = Vector2(20, 18)
+	_level_label.position = RES_POS + Vector2(65, 53) - _level_label.size / 2 + Vector2(0, -1)
+	_level_label.text = "1"
+	root.add_child(_level_label)
 	_sprite(root, "xp_moldura", XP_POS)
 	_xp_clip = Control.new()
 	_xp_clip.clip_contents = true
@@ -88,29 +106,41 @@ func _ready() -> void:
 
 
 ## Liga a HUD ao jogador: vida pelo sinal, recarga do ataque lida a cada quadro.
-## Mana ainda não é gasta (só a poção E enche); fúria e XP ainda sem mecânica: zeradas.
+## Recurso da classe pelo sinal (cor da esfera muda: mana azul, raiva laranja, energia amarela).
 func bind(p: Player) -> void:
 	_player = p
 	p.health_changed.connect(set_health)
-	p.mana_changed.connect(set_resource)
+	p.resource_changed.connect(set_resource)
+	p.xp_changed.connect(_on_xp)
+	_on_xp(Game.xp, Game.xp_to_next(Game.level), Game.level)
 	set_health(p.life, p.max_life)
-	set_resource(p.mana, p.max_mana)
-	set_fury(0, 1)
-	set_xp(0)
+	set_resource(p.resource, p.max_resource, p.resource_kind)
 
 
 func _process(_delta: float) -> void:
 	if _player and is_instance_valid(_player):
 		set_cooldown("mouse_esq", _player.cooldown_fraction())
+		set_cooldown("mouse_dir", _player.skill_fraction())
 		set_cooldown("Q", _player.potion_fraction("Q"))
 		set_cooldown("E", _player.potion_fraction("E"))
+
+
+func _on_xp(xp: int, next: int, level: int) -> void:
+	set_xp(float(xp) / maxf(next, 1))
+	_level_label.text = str(level)
 
 
 func set_health(current: float, maximum: float) -> void:
 	_life_mat.set_shader_parameter("fill", clampf(current / maxf(maximum, 1.0), 0.0, 1.0))
 
 
-func set_resource(current: float, maximum: float) -> void:
+const RESOURCE_TINT := {"raiva": Color(1.0, 0.45, 0.1), "energia": Color(1.0, 0.85, 0.2)}
+
+
+func set_resource(current: float, maximum: float, kind := "mana") -> void:
+	var tint: Color = RESOURCE_TINT.get(kind, Color.WHITE)
+	_res_mat.set_shader_parameter("recolor", 1.0 if RESOURCE_TINT.has(kind) else 0.0)
+	_res_mat.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
 	_res_mat.set_shader_parameter("fill", clampf(current / maxf(maximum, 1.0), 0.0, 1.0))
 
 
