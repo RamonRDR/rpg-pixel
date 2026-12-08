@@ -5,6 +5,7 @@ extends Node2D
 
 @export var map_path := "res://maps/patio_interno.tmx"
 @export var place := "Pátio Interno"  ## nome usado na pergunta de saída
+@export var batalha_prologo := false  ## pátio: luta contra Brannoch logo após o prólogo
 
 var map := TmxMap.new()
 var player: Player
@@ -30,9 +31,18 @@ func _ready() -> void:
 			c.limit_right = int(map.size.x)
 			c.limit_bottom = int(map.size.y)
 	add_child(dialogue)
+	if "--batalha" in OS.get_cmdline_user_args():  # teste: abre o pátio direto na luta
+		Game.prologo_feito = true
+	if batalha_prologo and Game.prologo_feito and not Game.batalha_patio_feita:
+		var b: Node = load("res://scripts/batalha_patio.gd").new()
+		b.mapa = self
+		add_child(b)
 	var hud: Hud = load("res://scenes/hud.tscn").instantiate()
 	add_child(hud)
 	hud.bind(player)
+	if batalha_prologo and Game.prologo_feito and not Game.dica_controles_vista:
+		Game.dica_controles_vista = true
+		hud.show_hint("WASD para andar   ·   botão esquerdo do mouse para atacar")
 
 
 func _physics_process(_delta: float) -> void:

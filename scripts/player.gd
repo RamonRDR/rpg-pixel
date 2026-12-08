@@ -20,6 +20,7 @@ signal health_changed(current: int, maximum: int)
 signal died
 signal resource_changed(current: int, maximum: int, kind: String)
 signal xp_changed(xp: int, next: int, level: int)
+signal leveled_up(level: int)
 
 var facing := "south"
 var attacking := false
@@ -308,6 +309,7 @@ func gain_xp(amount: int, from_pos: Vector2) -> void:
 		life = max_life
 		health_changed.emit(life, max_life)
 		_level_up_text()
+		leveled_up.emit(Game.level)
 	xp_changed.emit(Game.xp, Game.xp_to_next(Game.level), Game.level)
 
 
@@ -329,7 +331,7 @@ func _level_up_text() -> void:
 
 
 func can_use_skill() -> bool:
-	return not skill.is_empty() and _skill_cd <= 0.0 and resource >= float(skill.get("cost", 0))
+	return Game.skill_unlocked and not skill.is_empty() and _skill_cd <= 0.0 and resource >= float(skill.get("cost", 0))
 
 
 ## Recarga da habilidade para a HUD (1 = acabou de usar; 1 também se faltar recurso).

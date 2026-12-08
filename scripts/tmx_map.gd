@@ -92,6 +92,10 @@ func get_point(name: String, fallback := Vector2.ZERO) -> Vector2:
 	return points.get(name, fallback)
 
 
+## Nome do objeto -> quantos px acima da base fica a linha de ordenação (y-sort).
+const SORT_LIFT := {"castelo": 101.0}
+
+
 func _handle_object(group: String, o: Dictionary, walls: StaticBody2D) -> void:
 	var x := float(o.get("x", 0))
 	var y := float(o.get("y", 0))
@@ -116,8 +120,11 @@ func _handle_object(group: String, o: Dictionary, walls: StaticBody2D) -> void:
 				sp.texture = tex
 				s = sp
 			s.centered = false
-			s.offset = Vector2(0, -tex.get_height())  # Tiled: y do objeto é a base
-			s.position = Vector2(x, y)
+			# Tiled: y do objeto é a base. SORT_LIFT sobe o ponto de ordenação de peças com
+			# chão andável na frente (escadaria do castelo): quem pisa nela fica por cima.
+			var lift: float = SORT_LIFT.get(o.get("name", ""), 0.0)
+			s.offset = Vector2(0, -tex.get_height() + lift)
+			s.position = Vector2(x, y - lift)
 			if group in ["sombras", "chao", "chao_obj"]:
 				ground.add_child(s)  # no chão, sob personagens e objetos
 			else:

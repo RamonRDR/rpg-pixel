@@ -2,10 +2,14 @@ class_name Game
 ## Estado global do jogo: progresso da história e troca de mapas.
 
 static var prologo_feito := false
+static var batalha_patio_feita := false  ## luta do prólogo no pátio já vencida
 static var patio_reconstruido := false  ## depois que a vila é reconstruída, a destruição some
 static var spawn := ""  ## ponto do mapa de destino onde o jogador aparece
 ## Progressão do herói (GDD, Progressão): dura entre mapas; ainda sem salvamento em disco.
 static var level := 1
+const SKILL_LEVEL := 2  ## nível em que o botão direito (habilidade) é liberado
+static var skill_unlocked := false  ## o jogador já viu a janela de desbloqueio
+static var dica_controles_vista := false
 static var xp := 0
 const MAX_LEVEL := 30
 const LIFE_GROWTH := 1.17  ## vida = base × 1,17^(nível − 1)
